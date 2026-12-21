@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#030914">
-<title>JARVIS 5.0 - Ultimate Assistant</title>
+<title>JARVIS 5.1 - Ultimate Assistant</title>
 
 <style>
 :root {
@@ -136,8 +136,8 @@ header { text-align:center; padding-top:15px; }
 
 .msg {
   font-size:14px;
-  line-height:1.5;
-  margin-bottom:13px;
+  line-height:1.65;
+  margin-bottom:15px;
   overflow-wrap:anywhere;
   white-space:pre-wrap;
 }
@@ -220,7 +220,7 @@ button:focus-visible,input:focus-visible {
 
 <header>
   <div class="logo">J.A.R.V.I.S</div>
-  <div class="version">ULTIMATE ASSISTANT · VERSION 5.0</div>
+  <div class="version">ULTIMATE ASSISTANT · VERSION 5.1</div>
   <div class="status" id="status">● SISTEMAS ONLINE</div>
 </header>
 
@@ -232,7 +232,7 @@ button:focus-visible,input:focus-visible {
 
 <div class="panel" id="chat" aria-live="polite">
   <div class="msg">
-    <b>JARVIS:</b> Versão 5.0 iniciada. Estou pronto para receber instruções.
+    <b>JARVIS:</b> Versão 5.1 iniciada. Estou pronto para receber instruções.
   </div>
 </div>
 
@@ -271,7 +271,7 @@ button:focus-visible,input:focus-visible {
   <button id="mute">🔊 Silenciar</button>
 </div>
 
-<footer>JARVIS AI · PERSONAL ASSISTANT · 5.0</footer>
+<footer>JARVIS AI · PERSONAL ASSISTANT · 5.1</footer>
 </div>
 
 <script>
@@ -324,9 +324,69 @@ const shortcuts = {
 /* NORMALIZAR TEXTO */
 
 function normalize(text) {
-  return text.toLowerCase()
+  return String(text).toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g,"")
+    .trim();
+}
+
+/* FORMATAÇÃO INTELIGENTE DAS RESPOSTAS */
+
+function formatResponse(text) {
+  if (!text) return "";
+
+  let result = String(text)
+    .replace(/\r\n/g,"\n")
+    .replace(/[ \t]+/g," ")
+    .replace(/\s+([,.!?;:])/g,"$1")
+    .replace(/([,.!?;:])(?=[^\s\d])/g,"$1 ")
+    .trim();
+
+  result = result.replace(
+    /(^|[.!?]\s+)([a-záàâãéêíóôõúç])/g,
+    (match,prefix,letter) =>
+      prefix + letter.toUpperCase()
+  );
+
+  result = result.split("\n").map(paragraph => {
+    paragraph = paragraph.trim();
+
+    if (!paragraph) return "";
+
+    if (!/[.!?…:]$/.test(paragraph)) {
+      paragraph += ".";
+    }
+
+    return paragraph;
+  }).join("\n");
+
+  const paragraphs = result.split(/\n+/);
+  const organized = [];
+
+  for (const paragraph of paragraphs) {
+    const sentences =
+      paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ||
+      [paragraph];
+
+    for (let i = 0; i < sentences.length; i += 3) {
+      organized.push(
+        sentences.slice(i,i+3).join(" ").trim()
+      );
+    }
+  }
+
+  return organized.join("\n\n").trim();
+}
+
+/* PREPARAR TEXTO PARA A VOZ */
+
+function formatForSpeech(text) {
+  return String(text)
+    .replace(/https?:\/\/\S+/gi,"")
+    .replace(/\bFonte\s+\d+:/gi,"")
+    .replace(/[#*_`]/g,"")
+    .replace(/^\s*[-•]\s*/gm,"")
+    .replace(/\s+/g," ")
     .trim();
 }
 
@@ -339,8 +399,11 @@ function addMessage(who,text) {
   const label = document.createElement("b");
   label.textContent = who + ": ";
 
+  const content = document.createElement("span");
+  content.textContent = formatResponse(text);
+
   div.appendChild(label);
-  div.appendChild(document.createTextNode(text));
+  div.appendChild(content);
 
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
@@ -371,13 +434,18 @@ function addSource(number,title,url) {
 /* VOZ */
 
 function speak(text) {
-  addMessage("JARVIS",text);
+  const formattedText = formatResponse(text);
+
+  addMessage("JARVIS",formattedText);
 
   if (muted || !("speechSynthesis" in window)) return;
 
   speechSynthesis.cancel();
 
-  const utterance = new SpeechSynthesisUtterance(text);
+  const speechText = formatForSpeech(formattedText);
+
+  const utterance = new SpeechSynthesisUtterance(speechText);
+
   utterance.lang = "pt-PT";
   utterance.rate = 0.94;
   utterance.pitch = 0.85;
@@ -385,7 +453,7 @@ function speak(text) {
   const voices = speechSynthesis.getVoices();
 
   const voice = voices.find(v =>
-    v.lang.toLowerCase().startsWith("pt-pt")
+    v.lang.toLowerCase() === "pt-pt"
   ) || voices.find(v =>
     v.lang.toLowerCase().startsWith("pt")
   );
@@ -619,6 +687,7 @@ async function getInstantAnswer(query) {
     return null;
 
   } catch(error) {
+    console.error("Erro na resposta direta:",error);
     return null;
   }
 }
@@ -772,8 +841,6 @@ async function searchWeb(query) {
         "Fonte " + (index + 1) + ". " +
         content + ". ";
     });
-
-    /* Limitar a leitura para não ficar excessivamente longa. */
 
     voiceAnswer = voiceAnswer.slice(0,1500);
 
@@ -1101,9 +1168,10 @@ if ("speechSynthesis" in window) {
 
 /* SISTEMA INICIADO */
 
-console.log("JARVIS 5.0 iniciado.");
+console.log("JARVIS 5.1 iniciado.");
 console.log("Pesquisa Purili configurada.");
 console.log("Atalhos iOS configurados.");
+console.log("Formatação inteligente ativada.");
 
 </script>
 </body>
