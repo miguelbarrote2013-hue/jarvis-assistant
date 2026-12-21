@@ -4,174 +4,706 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JARVIS AI</title>
+<meta name="theme-color" content="#030914">
+<title>JARVIS 4.0 - Ultimate Assistant</title>
+
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#030914;color:#eaf7ff;
- font-family:Arial,sans-serif;min-height:100vh;
- display:flex;justify-content:center;align-items:center;
- padding:20px;
+:root {
+  --bg: #030914;
+  --panel: #091a2c;
+  --blue: #20cfff;
+  --cyan: #a4efff;
+  --border: #15547a;
+  --text: #eaf8ff;
 }
-.app{width:100%;max-width:480px;text-align:center}
-h1{font-size:38px;letter-spacing:9px;color:#42cfff;
- text-shadow:0 0 25px #008cff}
-.sub{color:#7ba9c8;letter-spacing:3px;font-size:11px}
-.orb{
- width:165px;height:165px;border-radius:50%;
- margin:35px auto;background:radial-gradient(circle,#68eaff 0%,#087bb8 35%,#04152e 72%);
- box-shadow:0 0 25px #00aaff,0 0 65px #0066aa;
- animation:pulse 2.5s infinite;
+
+* {
+  box-sizing: border-box;
 }
-@keyframes pulse{50%{box-shadow:0 0 45px #00d9ff,0 0 90px #0066aa}}
-#status{color:#55dfff;min-height:22px;font-size:14px}
-#chat{
- height:180px;overflow:auto;text-align:left;
- background:#08182a;border:1px solid #12466b;
- border-radius:14px;padding:12px;margin:20px 0;
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 18px 13px 35px;
+  background:
+    radial-gradient(ellipse at 50% 15%, #10395b 0%, #061629 35%, #030914 75%);
+  color: var(--text);
+  font-family: Arial, sans-serif;
 }
-.msg{margin:10px 0;line-height:1.5;font-size:14px}
-.user{color:#fff}.jarvis{color:#58dfff}
-.controls{display:flex;gap:8px}
-input{
- flex:1;min-width:0;background:#071a2d;color:white;
- border:1px solid #1684b8;border-radius:10px;
- padding:13px;font-size:14px
+
+.app {
+  max-width: 520px;
+  margin: auto;
 }
-button{
- background:#087eae;color:white;border:1px solid #35cfff;
- border-radius:10px;padding:12px;cursor:pointer;
+
+header {
+  text-align: center;
+  padding-top: 15px;
 }
-button:active{background:#005577}
-.mic{width:100%;margin-top:12px;padding:15px;font-size:16px}
-.small{display:flex;gap:8px;margin-top:12px}
-.small button{flex:1}
+
+.logo {
+  font-size: 34px;
+  font-weight: bold;
+  letter-spacing: 8px;
+  color: var(--cyan);
+  text-shadow: 0 0 25px #00aaff;
+}
+
+.version {
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: #82aeca;
+  margin-top: 9px;
+}
+
+.status {
+  display: inline-block;
+  margin-top: 20px;
+  padding: 9px 17px;
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  background: #071a2c;
+  color: var(--cyan);
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.reactor {
+  width: 185px;
+  height: 185px;
+  margin: 30px auto;
+  border-radius: 50%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, #0d8cbd 0%, #075078 35%, #04182c 70%);
+  box-shadow: 0 0 30px #008bc8, inset 0 0 30px #29d8ff;
+}
+
+.reactor::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 2px solid #35d7ff;
+  border-left-color: transparent;
+  border-right-color: transparent;
+  animation: rotate 5s linear infinite;
+}
+
+.reactor::after {
+  content: "";
+  position: absolute;
+  inset: 20px;
+  border-radius: 50%;
+  border: 2px solid #168bc5;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  animation: rotate 3s linear infinite reverse;
+}
+
+.core {
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: radial-gradient(circle, white, #30caff 40%, #0074b4);
+  box-shadow: 0 0 30px #42dfff;
+}
+
+@keyframes rotate {
+  to { transform: rotate(360deg); }
+}
+
+.reactor.listening {
+  animation: pulse 0.7s infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    filter: brightness(1.7);
+    transform: scale(1.04);
+  }
+}
+
+.section-title {
+  color: #8cc9e8;
+  font-size: 11px;
+  letter-spacing: 2px;
+  margin: 22px 0 10px;
+}
+
+.panel {
+  background: rgba(7, 24, 42, 0.94);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 14px;
+}
+
+#chat {
+  height: 210px;
+  overflow-y: auto;
+}
+
+.msg {
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 13px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.msg b {
+  color: var(--cyan);
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
+input {
+  min-width: 0;
+  flex: 1;
+  background: #041426;
+  color: white;
+  border: 1px solid #17648c;
+  border-radius: 10px;
+  padding: 13px;
+  font-size: 14px;
+}
+
+button {
+  color: #eafaff;
+  background: linear-gradient(135deg, #07527d, #087eaa);
+  border: 1px solid #29bce9;
+  border-radius: 10px;
+  padding: 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+button:active {
+  filter: brightness(1.4);
+}
+
+.send {
+  min-width: 75px;
+}
+
+.mic {
+  width: 100%;
+  margin-top: 10px;
+  padding: 15px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.grid button {
+  min-height: 49px;
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.tools button {
+  font-size: 12px;
+}
+
+footer {
+  text-align: center;
+  color: #456780;
+  font-size: 10px;
+  margin-top: 25px;
+  letter-spacing: 2px;
+}
+
 </style>
 </head>
+
 <body>
+
 <div class="app">
-<h1>J.A.R.V.I.S</h1>
-<div class="sub">PERSONAL AI ASSISTANT</div>
-<div class="orb"></div>
-<div id="status">SISTEMA ONLINE</div>
-<div id="chat">
-<div class="msg jarvis">JARVIS: Sistema iniciado. Como posso ajudar?</div>
+
+<header>
+  <div class="logo">J.A.R.V.I.S</div>
+  <div class="version">ULTIMATE ASSISTANT · VERSION 4.0</div>
+  <div class="status" id="status">● SISTEMAS ONLINE</div>
+</header>
+
+<div class="reactor" id="reactor">
+  <div class="core"></div>
 </div>
-<div class="controls">
-<input id="message" placeholder="Fala comigo..." />
-<button onclick="sendMessage()">Enviar</button>
+
+<div class="section-title">CENTRO DE COMANDO</div>
+
+<div class="panel" id="chat" aria-live="polite">
+  <div class="msg">
+    <b>JARVIS:</b> Sistema iniciado. Estou pronto para receber instruções.
+  </div>
 </div>
-<button class="mic" onclick="listen()">🎙️ FALAR COM JARVIS</button>
-<div class="small">
-<button onclick="say('Estou operacional, senhor.')">Estado</button>
-<button onclick="say('São '+new Date().toLocaleTimeString('pt-PT'))">Horas</button>
-<button onclick="say('Hoje é '+new Date().toLocaleDateString('pt-PT'))">Data</button>
+
+<div class="section-title">COMUNICAÇÃO</div>
+
+<div class="input-row">
+  <input
+    id="message"
+    type="text"
+    placeholder="Escreve um comando..."
+    autocomplete="off"
+  >
+  <button class="send" id="send">Enviar</button>
 </div>
+
+<button class="mic" id="mic">
+  🎙 FALAR COM JARVIS
+</button>
+
+<div class="section-title">APLICAÇÕES</div>
+
+<div class="grid">
+  <button data-app="TikTok">♪ TikTok</button>
+  <button data-app="Instagram">◎ Instagram</button>
+  <button data-app="WhatsApp">WhatsApp</button>
+  <button data-app="Spotify">♫ Spotify</button>
+  <button data-app="Safari">Safari</button>
+  <button data-app="Câmara">Câmara</button>
+  <button data-app="Definições">Definições</button>
+  <button data-app="Calculadora">Calculadora</button>
+</div>
+
+<div class="section-title">FERRAMENTAS</div>
+
+<div class="tools">
+  <button id="clock">🕒 Horas</button>
+  <button id="date">📅 Data</button>
+  <button id="calc">🧮 Calculadora</button>
+  <button id="search">🌐 Pesquisar</button>
+  <button id="clear">🗑 Limpar chat</button>
+  <button id="mute">🔊 Silenciar</button>
+</div>
+
+<footer>
+  JARVIS AI · PERSONAL ASSISTANT
+</footer>
+
 </div>
 
 <script>
-const chat=document.getElementById("chat");
-const statusText=document.getElementById("status");
 
-function addMessage(who,text){
- const div=document.createElement("div");
- div.className="msg "+(who==="JARVIS"?"jarvis":"user");
- div.textContent=who+": "+text;
- chat.appendChild(div);
- chat.scrollTop=chat.scrollHeight;
+const $ = id => document.getElementById(id);
+
+const chat = $("chat");
+const status = $("status");
+const reactor = $("reactor");
+
+let muted = false;
+let recognition = null;
+
+const apps = {
+  "tiktok": "TikTok",
+  "instagram": "Instagram",
+  "whatsapp": "WhatsApp",
+  "spotify": "Spotify",
+  "safari": "Safari",
+  "câmara": "Câmara",
+  "camera": "Câmara",
+  "definições": "Definições",
+  "configurações": "Definições",
+  "calculadora": "Calculadora"
+};
+
+function addMessage(who, text) {
+  const div = document.createElement("div");
+  div.className = "msg";
+
+  const label = document.createElement("b");
+  label.textContent = who + ": ";
+
+  div.appendChild(label);
+  div.appendChild(document.createTextNode(text));
+
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
 }
 
-function say(text){
- addMessage("JARVIS",text);
- const utterance=new SpeechSynthesisUtterance(text);
- utterance.lang="pt-PT";
- utterance.rate=0.95;
- const voices=speechSynthesis.getVoices();
- const voice=voices.find(v=>v.lang.toLowerCase().startsWith("pt"));
- if(voice)utterance.voice=voice;
- speechSynthesis.cancel();
- speechSynthesis.speak(utterance);
- statusText.textContent="A RESPONDER";
- utterance.onend=()=>statusText.textContent="SISTEMA ONLINE";
+function speak(text) {
+  addMessage("JARVIS", text);
+
+  if (muted) return;
+
+  if (!("speechSynthesis" in window)) return;
+
+  speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "pt-PT";
+  utterance.rate = 0.94;
+  utterance.pitch = 0.85;
+
+  const voices = speechSynthesis.getVoices();
+
+  const voice = voices.find(v =>
+    v.lang.toLowerCase().startsWith("pt")
+  );
+
+  if (voice) utterance.voice = voice;
+
+  status.textContent = "● A RESPONDER";
+
+  utterance.onend = () => {
+    status.textContent = "● SISTEMAS ONLINE";
+  };
+
+  speechSynthesis.speak(utterance);
 }
 
-function openTikTok(){
- const url="shortcuts://run-shortcut?name="+
- encodeURIComponent("JARVIS - Abrir TikTok");
- say("A preparar a abertura do TikTok. Confirme a execução do atalho, se necessário.");
- window.location.href=url;
+function launchApp(app) {
+  const shortcut = "JARVIS - Abrir " + app;
+
+  const url =
+    "shortcuts://run-shortcut?name=" +
+    encodeURIComponent(shortcut);
+
+  speak("A preparar o atalho para abrir " + app + ".");
+
+  status.textContent = "● A EXECUTAR COMANDO";
+
+  window.location.href = url;
+
+  setTimeout(() => {
+    status.textContent = "● SISTEMAS ONLINE";
+  }, 3500);
 }
 
-function respond(text){
- const t=text.toLowerCase().trim();
-
- if(t.includes("abre")&&t.includes("tiktok")){
-   openTikTok();
-   return;
- }
- if(t.includes("olá")||t.includes("ola")||t.includes("bom dia")){
-   say("Olá! Estou pronto para ajudar.");
-   return;
- }
- if(t.includes("que horas")||t==="horas"){
-   say("São "+new Date().toLocaleTimeString("pt-PT"));
-   return;
- }
- if(t.includes("que dia")||t.includes("data")){
-   say("Hoje é "+new Date().toLocaleDateString("pt-PT"));
-   return;
- }
- if(t.includes("teu nome")||t.includes("quem és")){
-   say("Sou o JARVIS, o teu assistente pessoal.");
-   return;
- }
- if(t.includes("como estás")){
-   say("Todos os sistemas estão operacionais.");
-   return;
- }
- if(t.includes("obrigado")||t.includes("obrigada")){
-   say("Sempre às ordens.");
-   return;
- }
- if(t.includes("ajuda")){
-   say("Posso dizer as horas, a data e abrir o TikTok através dos Atalhos.");
-   return;
- }
- say("Ainda não tenho uma resposta programada para isso. Podemos melhorar as minhas capacidades.");
+function getTime() {
+  return new Date().toLocaleTimeString("pt-PT", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
 }
 
-function sendMessage(){
- const input=document.getElementById("message");
- const text=input.value.trim();
- if(!text)return;
- addMessage("TU",text);
- input.value="";
- respond(text);
+function getDate() {
+  return new Date().toLocaleDateString("pt-PT", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
 }
 
-document.getElementById("message").addEventListener("keydown",e=>{
- if(e.key==="Enter")sendMessage();
+function calculate(expression) {
+  const cleaned = expression
+    .replace(/,/g, ".")
+    .replace(/x/gi, "*")
+    .replace(/÷/g, "/");
+
+  if (!/^[0-9+\-*/().%\s]+$/.test(cleaned)) {
+    return null;
+  }
+
+  try {
+    const result = Function(
+      '"use strict"; return (' + cleaned + ')'
+    )();
+
+    if (typeof result !== "number" || !Number.isFinite(result)) {
+      return null;
+    }
+
+    return Number(result.toFixed(8));
+
+  } catch (error) {
+    return null;
+  }
+}
+
+function processCommand(raw) {
+  const t = raw.toLowerCase().trim();
+
+  if (!t) return;
+
+  addMessage("TU", raw);
+
+  if (
+    t.includes("que horas") ||
+    t === "horas" ||
+    t.includes("hora são")
+  ) {
+    speak("São " + getTime() + ".");
+    return;
+  }
+
+  if (
+    t.includes("que dia") ||
+    t.includes("data de hoje")
+  ) {
+    speak("Hoje é " + getDate() + ".");
+    return;
+  }
+
+  if (
+    t.includes("quem és") ||
+    t.includes("teu nome")
+  ) {
+    speak("Sou o JARVIS, o teu assistente pessoal.");
+    return;
+  }
+
+  if (t.includes("como estás")) {
+    speak("Todos os sistemas estão operacionais.");
+    return;
+  }
+
+  if (
+    t.includes("obrigado") ||
+    t.includes("obrigada")
+  ) {
+    speak("Sempre às ordens.");
+    return;
+  }
+
+  if (
+    t.includes("olá") ||
+    t.includes("ola") ||
+    t.includes("bom dia") ||
+    t.includes("boa tarde") ||
+    t.includes("boa noite")
+  ) {
+    speak("Olá! Estou pronto para ajudar. O que precisas?");
+    return;
+  }
+
+  if (
+    t.startsWith("calcula ") ||
+    t.startsWith("quanto é ")
+  ) {
+    const expression = raw
+      .replace(/^calcula\s+/i, "")
+      .replace(/^quanto é\s+/i, "")
+      .replace(/[?=]/g, "");
+
+    const result = calculate(expression);
+
+    if (result === null) {
+      speak("Não consegui calcular essa expressão.");
+    } else {
+      speak("O resultado é " + result + ".");
+    }
+
+    return;
+  }
+
+  if (
+    t.startsWith("pesquisa ") ||
+    t.startsWith("procura ") ||
+    t.startsWith("pesquisar ")
+  ) {
+    const query = raw.replace(
+      /^(pesquisa|procura|pesquisar)\s+/i,
+      ""
+    );
+
+    if (query) {
+      speak("Vou pesquisar por " + query + ".");
+
+      window.open(
+        "https://www.google.com/search?q=" +
+        encodeURIComponent(query),
+        "_blank"
+      );
+    }
+
+    return;
+  }
+
+  if (
+    t.includes("ajuda") ||
+    t.includes("comandos")
+  ) {
+    speak(
+      "Podes pedir as horas, a data, fazer cálculos, " +
+      "pesquisar na Internet ou abrir uma aplicação."
+    );
+    return;
+  }
+
+  let requested = null;
+
+  for (const [key, app] of Object.entries(apps)) {
+    if (t.includes(key)) {
+      requested = app;
+      break;
+    }
+  }
+
+  if (
+    requested &&
+    (
+      t.includes("abre") ||
+      t.includes("abrir") ||
+      t.includes("inicia") ||
+      t.includes("executa")
+    )
+  ) {
+    launchApp(requested);
+    return;
+  }
+
+  speak(
+    "Ainda não sei responder a isso. " +
+    "Posso ajudar com aplicações, horas, datas, " +
+    "cálculos e pesquisas."
+  );
+}
+
+function send() {
+  const input = $("message");
+  const value = input.value.trim();
+
+  if (!value) return;
+
+  input.value = "";
+  processCommand(value);
+}
+
+$("send").addEventListener("click", send);
+
+$("message").addEventListener("keydown", event => {
+  if (event.key === "Enter") send();
 });
 
-function listen(){
- const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Recognition){
-   say("O reconhecimento de voz não está disponível neste navegador. Usa a caixa de texto.");
-   return;
- }
- const recognition=new Recognition();
- recognition.lang="pt-PT";
- recognition.interimResults=false;
- recognition.onstart=()=>statusText.textContent="A OUVIR...";
- recognition.onresult=e=>{
-   const text=e.results[0][0].transcript;
-   addMessage("TU",text);
-   respond(text);
- };
- recognition.onerror=()=>statusText.textContent="NÃO FOI POSSÍVEL OUVIR";
- recognition.onend=()=>statusText.textContent="SISTEMA ONLINE";
- recognition.start();
+$("mic").addEventListener("click", () => {
+
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    speak(
+      "O reconhecimento de voz não está disponível. " +
+      "Usa a caixa de texto."
+    );
+    return;
+  }
+
+  if (recognition) {
+    try {
+      recognition.stop();
+    } catch (error) {}
+  }
+
+  recognition = new SpeechRecognition();
+
+  recognition.lang = "pt-PT";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    status.textContent = "● A OUVIR";
+    reactor.classList.add("listening");
+  };
+
+  recognition.onresult = event => {
+    const text = event.results[0][0].transcript;
+    processCommand(text);
+  };
+
+  recognition.onerror = () => {
+    status.textContent = "● ERRO DE MICROFONE";
+    speak("Não consegui ouvir. Tenta novamente.");
+  };
+
+  recognition.onend = () => {
+    reactor.classList.remove("listening");
+    status.textContent = "● SISTEMAS ONLINE";
+  };
+
+  try {
+    recognition.start();
+  } catch (error) {
+    speak("Não foi possível iniciar o microfone.");
+  }
+
+});
+
+document.querySelectorAll("[data-app]").forEach(button => {
+  button.addEventListener("click", () => {
+    launchApp(button.dataset.app);
+  });
+});
+
+$("clock").onclick = () => {
+  speak("São " + getTime() + ".");
+};
+
+$("date").onclick = () => {
+  speak("Hoje é " + getDate() + ".");
+};
+
+$("calc").onclick = () => {
+  const value = prompt(
+    "Escreve uma conta, por exemplo 25 * 4"
+  );
+
+  if (value !== null) {
+    const result = calculate(value);
+
+    if (result === null) {
+      speak("Não consegui calcular essa expressão.");
+    } else {
+      speak("O resultado é " + result + ".");
+    }
+  }
+};
+
+$("search").onclick = () => {
+  const query = prompt("O que queres pesquisar?");
+
+  if (query) {
+    speak("Vou pesquisar por " + query + ".");
+
+    window.open(
+      "https://www.google.com/search?q=" +
+      encodeURIComponent(query),
+      "_blank"
+    );
+  }
+};
+
+$("clear").onclick = () => {
+  chat.innerHTML = "";
+  speak("Histórico limpo. Podemos começar uma nova conversa.");
+};
+
+$("mute").onclick = () => {
+  muted = !muted;
+
+  $("mute").textContent = muted
+    ? "🔇 Ativar voz"
+    : "🔊 Silenciar";
+
+  if (muted) {
+    speechSynthesis.cancel();
+  } else {
+    speak("Voz ativada.");
+  }
+};
+
+if ("speechSynthesis" in window) {
+  speechSynthesis.getVoices();
 }
+
 </script>
+
 </body>
 </html>
