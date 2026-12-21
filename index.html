@@ -5,238 +5,217 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#030914">
-<title>JARVIS 4.0 - Ultimate Assistant</title>
+<title>JARVIS 5.0 - Ultimate Assistant</title>
 
 <style>
 :root {
-  --bg: #030914;
-  --panel: #091a2c;
-  --blue: #20cfff;
-  --cyan: #a4efff;
-  --border: #15547a;
-  --text: #eaf8ff;
+  --bg:#030914;
+  --panel:#091a2c;
+  --blue:#20cfff;
+  --cyan:#a4efff;
+  --border:#15547a;
+  --text:#eaf8ff;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing:border-box; }
 
 body {
-  margin: 0;
-  min-height: 100vh;
-  padding: 18px 13px 35px;
-  background:
-    radial-gradient(ellipse at 50% 15%, #10395b 0%, #061629 35%, #030914 75%);
-  color: var(--text);
-  font-family: Arial, sans-serif;
+  margin:0;
+  min-height:100vh;
+  padding:18px 13px 35px;
+  background:radial-gradient(ellipse at 50% 15%,
+    #10395b 0%,#061629 35%,#030914 75%);
+  color:var(--text);
+  font-family:Arial,sans-serif;
 }
 
-.app {
-  max-width: 520px;
-  margin: auto;
-}
+.app { max-width:520px; margin:auto; }
 
-header {
-  text-align: center;
-  padding-top: 15px;
-}
+header { text-align:center; padding-top:15px; }
 
 .logo {
-  font-size: 34px;
-  font-weight: bold;
-  letter-spacing: 8px;
-  color: var(--cyan);
-  text-shadow: 0 0 25px #00aaff;
+  font-size:34px;
+  font-weight:bold;
+  letter-spacing:8px;
+  color:var(--cyan);
+  text-shadow:0 0 25px #00aaff;
 }
 
 .version {
-  font-size: 10px;
-  letter-spacing: 4px;
-  color: #82aeca;
-  margin-top: 9px;
+  font-size:10px;
+  letter-spacing:4px;
+  color:#82aeca;
+  margin-top:9px;
 }
 
 .status {
-  display: inline-block;
-  margin-top: 20px;
-  padding: 9px 17px;
-  border: 1px solid var(--border);
-  border-radius: 30px;
-  background: #071a2c;
-  color: var(--cyan);
-  font-size: 11px;
-  letter-spacing: 2px;
+  display:inline-block;
+  margin-top:20px;
+  padding:9px 17px;
+  border:1px solid var(--border);
+  border-radius:30px;
+  background:#071a2c;
+  color:var(--cyan);
+  font-size:11px;
+  letter-spacing:2px;
 }
 
 .reactor {
-  width: 185px;
-  height: 185px;
-  margin: 30px auto;
-  border-radius: 50%;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(circle, #0d8cbd 0%, #075078 35%, #04182c 70%);
-  box-shadow: 0 0 30px #008bc8, inset 0 0 30px #29d8ff;
+  width:185px;
+  height:185px;
+  margin:30px auto;
+  border-radius:50%;
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:radial-gradient(circle,#0d8cbd 0%,#075078 35%,#04182c 70%);
+  box-shadow:0 0 30px #008bc8,inset 0 0 30px #29d8ff;
 }
 
-.reactor::before {
-  content: "";
-  position: absolute;
-  inset: 8px;
-  border-radius: 50%;
-  border: 2px solid #35d7ff;
-  border-left-color: transparent;
-  border-right-color: transparent;
-  animation: rotate 5s linear infinite;
+.reactor:before,.reactor:after {
+  content:"";
+  position:absolute;
+  border-radius:50%;
 }
 
-.reactor::after {
-  content: "";
-  position: absolute;
-  inset: 20px;
-  border-radius: 50%;
-  border: 2px solid #168bc5;
-  border-top-color: transparent;
-  border-bottom-color: transparent;
-  animation: rotate 3s linear infinite reverse;
+.reactor:before {
+  inset:8px;
+  border:2px solid #35d7ff;
+  border-left-color:transparent;
+  border-right-color:transparent;
+  animation:rotate 5s linear infinite;
+}
+
+.reactor:after {
+  inset:20px;
+  border:2px solid #168bc5;
+  border-top-color:transparent;
+  border-bottom-color:transparent;
+  animation:rotate 3s linear infinite reverse;
 }
 
 .core {
-  width: 65px;
-  height: 65px;
-  border-radius: 50%;
-  background: radial-gradient(circle, white, #30caff 40%, #0074b4);
-  box-shadow: 0 0 30px #42dfff;
+  width:65px;
+  height:65px;
+  border-radius:50%;
+  background:radial-gradient(circle,white,#30caff 40%,#0074b4);
+  box-shadow:0 0 30px #42dfff;
 }
 
 @keyframes rotate {
-  to { transform: rotate(360deg); }
+  to { transform:rotate(360deg); }
 }
 
 .reactor.listening {
-  animation: pulse 0.7s infinite alternate;
+  animation:pulse .7s infinite alternate;
 }
 
 @keyframes pulse {
-  to {
-    filter: brightness(1.7);
-    transform: scale(1.04);
-  }
+  to { filter:brightness(1.7); transform:scale(1.04); }
 }
 
 .section-title {
-  color: #8cc9e8;
-  font-size: 11px;
-  letter-spacing: 2px;
-  margin: 22px 0 10px;
+  color:#8cc9e8;
+  font-size:11px;
+  letter-spacing:2px;
+  margin:22px 0 10px;
 }
 
 .panel {
-  background: rgba(7, 24, 42, 0.94);
-  border: 1px solid var(--border);
-  border-radius: 15px;
-  padding: 14px;
+  background:rgba(7,24,42,.94);
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:14px;
 }
 
 #chat {
-  height: 210px;
-  overflow-y: auto;
+  height:210px;
+  overflow-y:auto;
 }
 
 .msg {
-  font-size: 14px;
-  line-height: 1.5;
-  margin-bottom: 13px;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
+  font-size:14px;
+  line-height:1.5;
+  margin-bottom:13px;
+  overflow-wrap:anywhere;
+  white-space:pre-wrap;
 }
 
-.msg b {
-  color: var(--cyan);
-}
+.msg b { color:var(--cyan); }
 
-.input-row {
-  display: flex;
-  gap: 8px;
-}
+.input-row { display:flex; gap:8px; }
 
 input {
-  min-width: 0;
-  flex: 1;
-  background: #041426;
-  color: white;
-  border: 1px solid #17648c;
-  border-radius: 10px;
-  padding: 13px;
-  font-size: 14px;
+  min-width:0;
+  flex:1;
+  background:#041426;
+  color:white;
+  border:1px solid #17648c;
+  border-radius:10px;
+  padding:13px;
+  font-size:14px;
 }
 
 button {
-  color: #eafaff;
-  background: linear-gradient(135deg, #07527d, #087eaa);
-  border: 1px solid #29bce9;
-  border-radius: 10px;
-  padding: 12px;
-  cursor: pointer;
-  font-size: 13px;
+  color:#eafaff;
+  background:linear-gradient(135deg,#07527d,#087eaa);
+  border:1px solid #29bce9;
+  border-radius:10px;
+  padding:12px;
+  cursor:pointer;
+  font-size:13px;
 }
 
-button:active {
-  filter: brightness(1.4);
-}
+button:active { filter:brightness(1.4); }
 
-.send {
-  min-width: 75px;
-}
+.send { min-width:75px; }
 
 .mic {
-  width: 100%;
-  margin-top: 10px;
-  padding: 15px;
-  font-weight: bold;
-  letter-spacing: 2px;
+  width:100%;
+  margin-top:10px;
+  padding:15px;
+  font-weight:bold;
+  letter-spacing:2px;
 }
 
 .grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 9px;
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:9px;
 }
 
-.grid button {
-  min-height: 49px;
-}
+.grid button { min-height:49px; }
 
 .tools {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
 }
 
-.tools button {
-  font-size: 12px;
-}
+.tools button { font-size:12px; }
 
 footer {
-  text-align: center;
-  color: #456780;
-  font-size: 10px;
-  margin-top: 25px;
-  letter-spacing: 2px;
+  text-align:center;
+  color:#456780;
+  font-size:10px;
+  margin-top:25px;
+  letter-spacing:2px;
 }
 
+button:focus-visible,input:focus-visible {
+  outline:2px solid var(--cyan);
+  outline-offset:3px;
+}
 </style>
 </head>
 
 <body>
-
 <div class="app">
 
 <header>
   <div class="logo">J.A.R.V.I.S</div>
-  <div class="version">ULTIMATE ASSISTANT · VERSION 4.0</div>
+  <div class="version">ULTIMATE ASSISTANT · VERSION 5.0</div>
   <div class="status" id="status">● SISTEMAS ONLINE</div>
 </header>
 
@@ -248,25 +227,20 @@ footer {
 
 <div class="panel" id="chat" aria-live="polite">
   <div class="msg">
-    <b>JARVIS:</b> Sistema iniciado. Estou pronto para receber instruções.
+    <b>JARVIS:</b> Versão 5.0 iniciada. Estou pronto para receber instruções.
   </div>
 </div>
 
 <div class="section-title">COMUNICAÇÃO</div>
 
 <div class="input-row">
-  <input
-    id="message"
-    type="text"
+  <input id="message" type="text"
     placeholder="Escreve um comando..."
-    autocomplete="off"
-  >
+    autocomplete="off">
   <button class="send" id="send">Enviar</button>
 </div>
 
-<button class="mic" id="mic">
-  🎙 FALAR COM JARVIS
-</button>
+<button class="mic" id="mic">🎙 FALAR COM JARVIS</button>
 
 <div class="section-title">APLICAÇÕES</div>
 
@@ -292,13 +266,11 @@ footer {
   <button id="mute">🔊 Silenciar</button>
 </div>
 
-<footer>
-  JARVIS AI · PERSONAL ASSISTANT
-</footer>
-
+<footer>JARVIS AI · PERSONAL ASSISTANT · 5.0</footer>
 </div>
 
 <script>
+"use strict";
 
 const $ = id => document.getElementById(id);
 
@@ -310,19 +282,37 @@ let muted = false;
 let recognition = null;
 
 const apps = {
-  "tiktok": "TikTok",
-  "instagram": "Instagram",
-  "whatsapp": "WhatsApp",
-  "spotify": "Spotify",
-  "safari": "Safari",
-  "câmara": "Câmara",
-  "camera": "Câmara",
-  "definições": "Definições",
-  "configurações": "Definições",
-  "calculadora": "Calculadora"
+  "tiktok":"TikTok",
+  "instagram":"Instagram",
+  "whatsapp":"WhatsApp",
+  "spotify":"Spotify",
+  "safari":"Safari",
+  "camara":"Câmara",
+  "camera":"Câmara",
+  "definicoes":"Definições",
+  "configuracoes":"Definições",
+  "calculadora":"Calculadora"
 };
 
-function addMessage(who, text) {
+const shortcuts = {
+  "TikTok":"JARVIS - Abrir TikTok",
+  "Instagram":"JARVIS - Abrir Instagram",
+  "WhatsApp":"JARVIS - Abrir WhatsApp",
+  "Spotify":"JARVIS - Abrir Spotify",
+  "Safari":"JARVIS - Abrir Safari",
+  "Câmara":"JARVIS - Abrir Câmara",
+  "Definições":"JARVIS - Abrir Definições",
+  "Calculadora":"JARVIS - Abrir Calculadora"
+};
+
+function normalize(text) {
+  return text.toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .trim();
+}
+
+function addMessage(who,text) {
   const div = document.createElement("div");
   div.className = "msg";
 
@@ -337,11 +327,9 @@ function addMessage(who, text) {
 }
 
 function speak(text) {
-  addMessage("JARVIS", text);
+  addMessage("JARVIS",text);
 
-  if (muted) return;
-
-  if (!("speechSynthesis" in window)) return;
+  if (muted || !("speechSynthesis" in window)) return;
 
   speechSynthesis.cancel();
 
@@ -351,7 +339,6 @@ function speak(text) {
   utterance.pitch = 0.85;
 
   const voices = speechSynthesis.getVoices();
-
   const voice = voices.find(v =>
     v.lang.toLowerCase().startsWith("pt")
   );
@@ -368,112 +355,205 @@ function speak(text) {
 }
 
 function launchApp(app) {
-  const shortcut = "JARVIS - Abrir " + app;
+  const shortcut = shortcuts[app];
 
-  const url =
-    "shortcuts://run-shortcut?name=" +
-    encodeURIComponent(shortcut);
+  if (!shortcut) {
+    speak("Não tenho um atalho configurado para essa aplicação.");
+    return;
+  }
 
-  speak("A preparar o atalho para abrir " + app + ".");
+  speak("A preparar a abertura de " + app + ".");
 
   status.textContent = "● A EXECUTAR COMANDO";
+
+  const url = "shortcuts://run-shortcut?name=" +
+    encodeURIComponent(shortcut);
 
   window.location.href = url;
 
   setTimeout(() => {
     status.textContent = "● SISTEMAS ONLINE";
-  }, 3500);
+  },4000);
 }
 
 function getTime() {
-  return new Date().toLocaleTimeString("pt-PT", {
-    hour: "2-digit",
-    minute: "2-digit"
+  return new Date().toLocaleTimeString("pt-PT",{
+    hour:"2-digit",
+    minute:"2-digit"
   });
 }
 
 function getDate() {
-  return new Date().toLocaleDateString("pt-PT", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric"
+  return new Date().toLocaleDateString("pt-PT",{
+    weekday:"long",
+    day:"numeric",
+    month:"long",
+    year:"numeric"
   });
 }
 
+/* Calculadora com operações matemáticas básicas */
 function calculate(expression) {
   const cleaned = expression
-    .replace(/,/g, ".")
-    .replace(/x/gi, "*")
-    .replace(/÷/g, "/");
+    .replace(/,/g,".")
+    .replace(/[×x]/gi,"*")
+    .replace(/÷/g,"/")
+    .replace(/\s/g,"");
 
-  if (!/^[0-9+\-*/().%\s]+$/.test(cleaned)) {
-    return null;
+  if (!/^[0-9+\-*/().%]+$/.test(cleaned)) return null;
+
+  let position = 0;
+
+  function number() {
+    if (cleaned[position] === "+") {
+      position++;
+      return number();
+    }
+
+    if (cleaned[position] === "-") {
+      position++;
+      return -number();
+    }
+
+    if (cleaned[position] === "(") {
+      position++;
+      const value = addSub();
+      if (cleaned[position] !== ")") throw Error("Parênteses");
+      position++;
+      return value;
+    }
+
+    const start = position;
+
+    while (/[0-9.]/.test(cleaned[position] || "")) position++;
+
+    if (start === position) throw Error("Número");
+
+    const value = Number(cleaned.slice(start,position));
+    if (!Number.isFinite(value)) throw Error("Número inválido");
+
+    return value;
+  }
+
+  function percent() {
+    let value = number();
+    while (cleaned[position] === "%") {
+      value = value / 100;
+      position++;
+    }
+    return value;
+  }
+
+  function multiplyDivide() {
+    let value = percent();
+
+    while (cleaned[position] === "*" || cleaned[position] === "/") {
+      const operator = cleaned[position++];
+      const next = percent();
+
+      if (operator === "/") {
+        if (next === 0) throw Error("Divisão por zero");
+        value /= next;
+      } else {
+        value *= next;
+      }
+    }
+
+    return value;
+  }
+
+  function addSub() {
+    let value = multiplyDivide();
+
+    while (cleaned[position] === "+" || cleaned[position] === "-") {
+      const operator = cleaned[position++];
+      const next = multiplyDivide();
+      value = operator === "+" ? value + next : value - next;
+    }
+
+    return value;
   }
 
   try {
-    const result = Function(
-      '"use strict"; return (' + cleaned + ')'
-    )();
+    const result = addSub();
 
-    if (typeof result !== "number" || !Number.isFinite(result)) {
-      return null;
-    }
+    if (position !== cleaned.length || !Number.isFinite(result)) return null;
 
     return Number(result.toFixed(8));
-
-  } catch (error) {
+  } catch(error) {
     return null;
   }
 }
 
+function searchWeb(query) {
+  if (!query.trim()) return;
+
+  speak("Vou pesquisar por " + query + ".");
+
+  window.open(
+    "https://www.google.com/search?q=" +
+    encodeURIComponent(query),
+    "_blank"
+  );
+}
+
 function processCommand(raw) {
-  const t = raw.toLowerCase().trim();
+  const t = normalize(raw);
 
   if (!t) return;
 
-  addMessage("TU", raw);
+  addMessage("TU",raw);
 
+  /* Aplicações */
+  const wantsToOpen =
+    /\b(abre|abrir|inicia|iniciar|executa|executar|abre-me|vai para|entra no|entra na|quero abrir|abre a|abre o|abre me)\b/.test(t);
+
+  if (wantsToOpen) {
+    for (const [key,app] of Object.entries(apps)) {
+      if (t.includes(key)) {
+        launchApp(app);
+        return;
+      }
+    }
+  }
+
+  /* Horas */
   if (
     t.includes("que horas") ||
     t === "horas" ||
-    t.includes("hora são")
+    t.includes("hora sao")
   ) {
     speak("São " + getTime() + ".");
     return;
   }
 
+  /* Data */
   if (
     t.includes("que dia") ||
-    t.includes("data de hoje")
+    t.includes("data de hoje") ||
+    t === "data"
   ) {
     speak("Hoje é " + getDate() + ".");
     return;
   }
 
-  if (
-    t.includes("quem és") ||
-    t.includes("teu nome")
-  ) {
+  /* Identidade */
+  if (t.includes("quem es") || t.includes("teu nome")) {
     speak("Sou o JARVIS, o teu assistente pessoal.");
     return;
   }
 
-  if (t.includes("como estás")) {
+  if (t.includes("como estas")) {
     speak("Todos os sistemas estão operacionais.");
     return;
   }
 
-  if (
-    t.includes("obrigado") ||
-    t.includes("obrigada")
-  ) {
+  if (t.includes("obrigado") || t.includes("obrigada")) {
     speak("Sempre às ordens.");
     return;
   }
 
   if (
-    t.includes("olá") ||
     t.includes("ola") ||
     t.includes("bom dia") ||
     t.includes("boa tarde") ||
@@ -483,14 +563,12 @@ function processCommand(raw) {
     return;
   }
 
-  if (
-    t.startsWith("calcula ") ||
-    t.startsWith("quanto é ")
-  ) {
+  /* Cálculos */
+  if (t.startsWith("calcula ") || t.startsWith("quanto e ")) {
     const expression = raw
-      .replace(/^calcula\s+/i, "")
-      .replace(/^quanto é\s+/i, "")
-      .replace(/[?=]/g, "");
+      .replace(/^calcula\s+/i,"")
+      .replace(/^quanto é\s+/i,"")
+      .replace(/[?=]/g,"");
 
     const result = calculate(expression);
 
@@ -499,73 +577,41 @@ function processCommand(raw) {
     } else {
       speak("O resultado é " + result + ".");
     }
-
     return;
   }
 
+  /* Pesquisa */
   if (
     t.startsWith("pesquisa ") ||
     t.startsWith("procura ") ||
     t.startsWith("pesquisar ")
   ) {
     const query = raw.replace(
-      /^(pesquisa|procura|pesquisar)\s+/i,
-      ""
+      /^(pesquisa|procura|pesquisar)\s+/i,""
     );
 
-    if (query) {
-      speak("Vou pesquisar por " + query + ".");
-
-      window.open(
-        "https://www.google.com/search?q=" +
-        encodeURIComponent(query),
-        "_blank"
-      );
-    }
-
+    searchWeb(query);
     return;
   }
 
-  if (
-    t.includes("ajuda") ||
-    t.includes("comandos")
-  ) {
+  /* Ajuda */
+  if (t.includes("ajuda") || t.includes("comandos")) {
     speak(
-      "Podes pedir as horas, a data, fazer cálculos, " +
-      "pesquisar na Internet ou abrir uma aplicação."
+      "Podes pedir para abrir TikTok, Instagram, WhatsApp, " +
+      "Spotify, Safari, Câmara, Definições ou Calculadora. " +
+      "Também posso consultar horas e datas, fazer cálculos e pesquisas."
     );
-    return;
-  }
-
-  let requested = null;
-
-  for (const [key, app] of Object.entries(apps)) {
-    if (t.includes(key)) {
-      requested = app;
-      break;
-    }
-  }
-
-  if (
-    requested &&
-    (
-      t.includes("abre") ||
-      t.includes("abrir") ||
-      t.includes("inicia") ||
-      t.includes("executa")
-    )
-  ) {
-    launchApp(requested);
     return;
   }
 
   speak(
-    "Ainda não sei responder a isso. " +
-    "Posso ajudar com aplicações, horas, datas, " +
-    "cálculos e pesquisas."
+    "Ainda não reconheço esse comando. " +
+    "Podes pedir para abrir uma aplicação, consultar as horas, " +
+    "ver a data, calcular ou pesquisar."
   );
 }
 
+/* Enviar mensagens */
 function send() {
   const input = $("message");
   const value = input.value.trim();
@@ -576,37 +622,31 @@ function send() {
   processCommand(value);
 }
 
-$("send").addEventListener("click", send);
+$("send").addEventListener("click",send);
 
-$("message").addEventListener("keydown", event => {
+$("message").addEventListener("keydown",event => {
   if (event.key === "Enter") send();
 });
 
-$("mic").addEventListener("click", () => {
-
+/* Microfone */
+$("mic").addEventListener("click",() => {
   const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    speak(
-      "O reconhecimento de voz não está disponível. " +
-      "Usa a caixa de texto."
-    );
+    speak("O reconhecimento de voz não está disponível neste navegador. Usa a caixa de texto.");
     return;
   }
 
   if (recognition) {
-    try {
-      recognition.stop();
-    } catch (error) {}
+    try { recognition.stop(); } catch(error) {}
   }
 
   recognition = new SpeechRecognition();
-
   recognition.lang = "pt-PT";
   recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
+  recognition.maxAlternatives = 3;
 
   recognition.onstart = () => {
     status.textContent = "● A OUVIR";
@@ -614,13 +654,13 @@ $("mic").addEventListener("click", () => {
   };
 
   recognition.onresult = event => {
-    const text = event.results[0][0].transcript;
-    processCommand(text);
+    const result = event.results[0][0].transcript;
+    processCommand(result);
   };
 
   recognition.onerror = () => {
     status.textContent = "● ERRO DE MICROFONE";
-    speak("Não consegui ouvir. Tenta novamente.");
+    speak("Não consegui ouvir. Verifica a permissão do microfone e tenta novamente.");
   };
 
   recognition.onend = () => {
@@ -630,18 +670,19 @@ $("mic").addEventListener("click", () => {
 
   try {
     recognition.start();
-  } catch (error) {
+  } catch(error) {
     speak("Não foi possível iniciar o microfone.");
   }
-
 });
 
+/* Botões das aplicações */
 document.querySelectorAll("[data-app]").forEach(button => {
-  button.addEventListener("click", () => {
+  button.addEventListener("click",() => {
     launchApp(button.dataset.app);
   });
 });
 
+/* Ferramentas */
 $("clock").onclick = () => {
   speak("São " + getTime() + ".");
 };
@@ -651,33 +692,22 @@ $("date").onclick = () => {
 };
 
 $("calc").onclick = () => {
-  const value = prompt(
-    "Escreve uma conta, por exemplo 25 * 4"
-  );
+  const value = prompt("Escreve uma conta, por exemplo 25 * 4");
 
   if (value !== null) {
     const result = calculate(value);
 
-    if (result === null) {
-      speak("Não consegui calcular essa expressão.");
-    } else {
-      speak("O resultado é " + result + ".");
-    }
+    speak(
+      result === null
+        ? "Não consegui calcular essa expressão."
+        : "O resultado é " + result + "."
+    );
   }
 };
 
 $("search").onclick = () => {
   const query = prompt("O que queres pesquisar?");
-
-  if (query) {
-    speak("Vou pesquisar por " + query + ".");
-
-    window.open(
-      "https://www.google.com/search?q=" +
-      encodeURIComponent(query),
-      "_blank"
-    );
-  }
+  if (query) searchWeb(query);
 };
 
 $("clear").onclick = () => {
@@ -702,8 +732,6 @@ $("mute").onclick = () => {
 if ("speechSynthesis" in window) {
   speechSynthesis.getVoices();
 }
-
 </script>
-
 </body>
 </html>
