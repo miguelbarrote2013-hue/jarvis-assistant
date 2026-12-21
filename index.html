@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050b18">
+<title>JARVIS</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#050b18;color:#eaf7ff;
+ font-family:Arial,sans-serif;min-height:100vh;
+ display:flex;justify-content:center;align-items:center;
+}
+.app{width:100%;max-width:480px;padding:25px;text-align:center}
+h1{letter-spacing:9px;color:#55caff;font-size:34px}
+.sub{color:#7195ae;font-size:12px;letter-spacing:3px}
+.circle{
+ width:190px;height:190px;border-radius:50%;
+ border:2px solid #35bfff;margin:35px auto;
+ display:flex;align-items:center;justify-content:center;
+ box-shadow:0 0 25px #087cbf, inset 0 0 25px #087cbf;
+}
+.core{width:125px;height:125px;border-radius:50%;
+ background:radial-gradient(circle,#b8f5ff,#168bd0 45%,#06152c 75%);
+ box-shadow:0 0 35px #29bfff}
+.status{color:#55caff;margin:20px}
+button{
+ background:#087dbb;color:white;border:1px solid #55caff;
+ padding:15px 22px;border-radius:12px;font-size:15px;
+ margin:7px;cursor:pointer
+}
+button.secondary{background:#102238}
+#answer{
+ background:#0b192b;border:1px solid #174b70;
+ border-radius:14px;padding:18px;margin-top:25px;
+ min-height:75px;color:#c9eaff;line-height:1.5
+}
+input{
+ width:100%;padding:15px;border-radius:10px;
+ background:#102238;border:1px solid #2878a5;
+ color:white;font-size:16px;margin-top:18px
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="sub">PERSONAL AI ASSISTANT</div>
+ <h1>JARVIS</h1>
+ <div class="circle"><div class="core"></div></div>
+ <div class="status" id="status">SISTEMA PRONTO</div>
+ <button onclick="listen()">🎙 FALAR COM JARVIS</button>
+ <button class="secondary" onclick="speak('Olá. Estou operacional.')">🔊 TESTAR VOZ</button>
+ <input id="command" placeholder="Escreve um comando..." />
+ <button onclick="send()">ENVIAR</button>
+ <div id="answer">À espera das tuas instruções, senhor.</div>
+</div>
+<script>
+function speak(text){
+ const msg=new SpeechSynthesisUtterance(text);
+ msg.lang="pt-PT";
+ msg.rate=0.95;
+ speechSynthesis.speak(msg);
+}
+function respond(text){
+ document.getElementById("answer").textContent=text;
+ speak(text);
+}
+function send(){
+ const input=document.getElementById("command");
+ const q=input.value.trim().toLowerCase();
+ if(!q)return;
+ input.value="";
+ if(q.includes("olá")||q.includes("ola"))
+  respond("Olá, senhor. O JARVIS está operacional.");
+ else if(q.includes("hora"))
+  respond("São "+new Date().toLocaleTimeString("pt-PT")+".");
+ else if(q.includes("data"))
+  respond("Hoje é "+new Date().toLocaleDateString("pt-PT")+".");
+ else if(q.includes("nome"))
+  respond("O meu nome é JARVIS. Estou ao seu serviço.");
+ else if(q.includes("obrigado"))
+  respond("Sempre às suas ordens.");
+ else respond("Ainda estou a aprender esse comando. A minha primeira versão está operacional.");
+}
+function listen(){
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){respond("O reconhecimento de voz não está disponível neste navegador. Usa a caixa de texto.");return;}
+ const rec=new Speech();
+ rec.lang="pt-PT";
+ rec.onstart=()=>document.getElementById("status").textContent="A OUVIR...";
+ rec.onend=()=>document.getElementById("status").textContent="SISTEMA PRONTO";
+ rec.onresult=e=>{
+ document.getElementById("command").value=e.results[0][0].transcript;
+ send();
+ };
+ rec.onerror=()=>respond("Não consegui reconhecer a voz. Tenta novamente.");
+ rec.start();
+}
+</script>
+</body>
+</html>
