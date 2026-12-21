@@ -3,100 +3,174 @@
 <html lang="pt-PT">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#050b18">
-<title>JARVIS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS AI</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#050b18;color:#eaf7ff;
+ margin:0;background:#030914;color:#eaf7ff;
  font-family:Arial,sans-serif;min-height:100vh;
  display:flex;justify-content:center;align-items:center;
+ padding:20px;
 }
-.app{width:100%;max-width:480px;padding:25px;text-align:center}
-h1{letter-spacing:9px;color:#55caff;font-size:34px}
-.sub{color:#7195ae;font-size:12px;letter-spacing:3px}
-.circle{
- width:190px;height:190px;border-radius:50%;
- border:2px solid #35bfff;margin:35px auto;
- display:flex;align-items:center;justify-content:center;
- box-shadow:0 0 25px #087cbf, inset 0 0 25px #087cbf;
+.app{width:100%;max-width:480px;text-align:center}
+h1{font-size:38px;letter-spacing:9px;color:#42cfff;
+ text-shadow:0 0 25px #008cff}
+.sub{color:#7ba9c8;letter-spacing:3px;font-size:11px}
+.orb{
+ width:165px;height:165px;border-radius:50%;
+ margin:35px auto;background:radial-gradient(circle,#68eaff 0%,#087bb8 35%,#04152e 72%);
+ box-shadow:0 0 25px #00aaff,0 0 65px #0066aa;
+ animation:pulse 2.5s infinite;
 }
-.core{width:125px;height:125px;border-radius:50%;
- background:radial-gradient(circle,#b8f5ff,#168bd0 45%,#06152c 75%);
- box-shadow:0 0 35px #29bfff}
-.status{color:#55caff;margin:20px}
-button{
- background:#087dbb;color:white;border:1px solid #55caff;
- padding:15px 22px;border-radius:12px;font-size:15px;
- margin:7px;cursor:pointer
+@keyframes pulse{50%{box-shadow:0 0 45px #00d9ff,0 0 90px #0066aa}}
+#status{color:#55dfff;min-height:22px;font-size:14px}
+#chat{
+ height:180px;overflow:auto;text-align:left;
+ background:#08182a;border:1px solid #12466b;
+ border-radius:14px;padding:12px;margin:20px 0;
 }
-button.secondary{background:#102238}
-#answer{
- background:#0b192b;border:1px solid #174b70;
- border-radius:14px;padding:18px;margin-top:25px;
- min-height:75px;color:#c9eaff;line-height:1.5
-}
+.msg{margin:10px 0;line-height:1.5;font-size:14px}
+.user{color:#fff}.jarvis{color:#58dfff}
+.controls{display:flex;gap:8px}
 input{
- width:100%;padding:15px;border-radius:10px;
- background:#102238;border:1px solid #2878a5;
- color:white;font-size:16px;margin-top:18px
+ flex:1;min-width:0;background:#071a2d;color:white;
+ border:1px solid #1684b8;border-radius:10px;
+ padding:13px;font-size:14px
 }
+button{
+ background:#087eae;color:white;border:1px solid #35cfff;
+ border-radius:10px;padding:12px;cursor:pointer;
+}
+button:active{background:#005577}
+.mic{width:100%;margin-top:12px;padding:15px;font-size:16px}
+.small{display:flex;gap:8px;margin-top:12px}
+.small button{flex:1}
 </style>
 </head>
 <body>
 <div class="app">
- <div class="sub">PERSONAL AI ASSISTANT</div>
- <h1>JARVIS</h1>
- <div class="circle"><div class="core"></div></div>
- <div class="status" id="status">SISTEMA PRONTO</div>
- <button onclick="listen()">🎙 FALAR COM JARVIS</button>
- <button class="secondary" onclick="speak('Olá. Estou operacional.')">🔊 TESTAR VOZ</button>
- <input id="command" placeholder="Escreve um comando..." />
- <button onclick="send()">ENVIAR</button>
- <div id="answer">À espera das tuas instruções, senhor.</div>
+<h1>J.A.R.V.I.S</h1>
+<div class="sub">PERSONAL AI ASSISTANT</div>
+<div class="orb"></div>
+<div id="status">SISTEMA ONLINE</div>
+<div id="chat">
+<div class="msg jarvis">JARVIS: Sistema iniciado. Como posso ajudar?</div>
 </div>
+<div class="controls">
+<input id="message" placeholder="Fala comigo..." />
+<button onclick="sendMessage()">Enviar</button>
+</div>
+<button class="mic" onclick="listen()">🎙️ FALAR COM JARVIS</button>
+<div class="small">
+<button onclick="say('Estou operacional, senhor.')">Estado</button>
+<button onclick="say('São '+new Date().toLocaleTimeString('pt-PT'))">Horas</button>
+<button onclick="say('Hoje é '+new Date().toLocaleDateString('pt-PT'))">Data</button>
+</div>
+</div>
+
 <script>
-function speak(text){
- const msg=new SpeechSynthesisUtterance(text);
- msg.lang="pt-PT";
- msg.rate=0.95;
- speechSynthesis.speak(msg);
+const chat=document.getElementById("chat");
+const statusText=document.getElementById("status");
+
+function addMessage(who,text){
+ const div=document.createElement("div");
+ div.className="msg "+(who==="JARVIS"?"jarvis":"user");
+ div.textContent=who+": "+text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
 }
+
+function say(text){
+ addMessage("JARVIS",text);
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang="pt-PT";
+ utterance.rate=0.95;
+ const voices=speechSynthesis.getVoices();
+ const voice=voices.find(v=>v.lang.toLowerCase().startsWith("pt"));
+ if(voice)utterance.voice=voice;
+ speechSynthesis.cancel();
+ speechSynthesis.speak(utterance);
+ statusText.textContent="A RESPONDER";
+ utterance.onend=()=>statusText.textContent="SISTEMA ONLINE";
+}
+
+function openTikTok(){
+ const url="shortcuts://run-shortcut?name="+
+ encodeURIComponent("JARVIS - Abrir TikTok");
+ say("A preparar a abertura do TikTok. Confirme a execução do atalho, se necessário.");
+ window.location.href=url;
+}
+
 function respond(text){
- document.getElementById("answer").textContent=text;
- speak(text);
+ const t=text.toLowerCase().trim();
+
+ if(t.includes("abre")&&t.includes("tiktok")){
+   openTikTok();
+   return;
+ }
+ if(t.includes("olá")||t.includes("ola")||t.includes("bom dia")){
+   say("Olá! Estou pronto para ajudar.");
+   return;
+ }
+ if(t.includes("que horas")||t==="horas"){
+   say("São "+new Date().toLocaleTimeString("pt-PT"));
+   return;
+ }
+ if(t.includes("que dia")||t.includes("data")){
+   say("Hoje é "+new Date().toLocaleDateString("pt-PT"));
+   return;
+ }
+ if(t.includes("teu nome")||t.includes("quem és")){
+   say("Sou o JARVIS, o teu assistente pessoal.");
+   return;
+ }
+ if(t.includes("como estás")){
+   say("Todos os sistemas estão operacionais.");
+   return;
+ }
+ if(t.includes("obrigado")||t.includes("obrigada")){
+   say("Sempre às ordens.");
+   return;
+ }
+ if(t.includes("ajuda")){
+   say("Posso dizer as horas, a data e abrir o TikTok através dos Atalhos.");
+   return;
+ }
+ say("Ainda não tenho uma resposta programada para isso. Podemos melhorar as minhas capacidades.");
 }
-function send(){
- const input=document.getElementById("command");
- const q=input.value.trim().toLowerCase();
- if(!q)return;
+
+function sendMessage(){
+ const input=document.getElementById("message");
+ const text=input.value.trim();
+ if(!text)return;
+ addMessage("TU",text);
  input.value="";
- if(q.includes("olá")||q.includes("ola"))
-  respond("Olá, senhor. O JARVIS está operacional.");
- else if(q.includes("hora"))
-  respond("São "+new Date().toLocaleTimeString("pt-PT")+".");
- else if(q.includes("data"))
-  respond("Hoje é "+new Date().toLocaleDateString("pt-PT")+".");
- else if(q.includes("nome"))
-  respond("O meu nome é JARVIS. Estou ao seu serviço.");
- else if(q.includes("obrigado"))
-  respond("Sempre às suas ordens.");
- else respond("Ainda estou a aprender esse comando. A minha primeira versão está operacional.");
+ respond(text);
 }
+
+document.getElementById("message").addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendMessage();
+});
+
 function listen(){
- const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Speech){respond("O reconhecimento de voz não está disponível neste navegador. Usa a caixa de texto.");return;}
- const rec=new Speech();
- rec.lang="pt-PT";
- rec.onstart=()=>document.getElementById("status").textContent="A OUVIR...";
- rec.onend=()=>document.getElementById("status").textContent="SISTEMA PRONTO";
- rec.onresult=e=>{
- document.getElementById("command").value=e.results[0][0].transcript;
- send();
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Recognition){
+   say("O reconhecimento de voz não está disponível neste navegador. Usa a caixa de texto.");
+   return;
+ }
+ const recognition=new Recognition();
+ recognition.lang="pt-PT";
+ recognition.interimResults=false;
+ recognition.onstart=()=>statusText.textContent="A OUVIR...";
+ recognition.onresult=e=>{
+   const text=e.results[0][0].transcript;
+   addMessage("TU",text);
+   respond(text);
  };
- rec.onerror=()=>respond("Não consegui reconhecer a voz. Tenta novamente.");
- rec.start();
+ recognition.onerror=()=>statusText.textContent="NÃO FOI POSSÍVEL OUVIR";
+ recognition.onend=()=>statusText.textContent="SISTEMA ONLINE";
+ recognition.start();
 }
 </script>
 </body>
