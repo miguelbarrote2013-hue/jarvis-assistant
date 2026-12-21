@@ -130,7 +130,7 @@ header { text-align:center; padding-top:15px; }
 }
 
 #chat {
-  height:210px;
+  height:260px;
   overflow-y:auto;
 }
 
@@ -143,6 +143,11 @@ header { text-align:center; padding-top:15px; }
 }
 
 .msg b { color:var(--cyan); }
+
+.msg a {
+  color:#70dfff;
+  overflow-wrap:anywhere;
+}
 
 .input-row { display:flex; gap:8px; }
 
@@ -272,6 +277,8 @@ button:focus-visible,input:focus-visible {
 <script>
 "use strict";
 
+/* ELEMENTOS PRINCIPAIS */
+
 const $ = id => document.getElementById(id);
 
 const chat = $("chat");
@@ -280,6 +287,13 @@ const reactor = $("reactor");
 
 let muted = false;
 let recognition = null;
+let searching = false;
+
+/* PESQUISA */
+
+const SEARCH_API = "https://puri.li";
+
+/* APLICAÇÕES */
 
 const apps = {
   "tiktok":"TikTok",
@@ -294,6 +308,8 @@ const apps = {
   "calculadora":"Calculadora"
 };
 
+/* ATALHOS DO IPHONE */
+
 const shortcuts = {
   "TikTok":"JARVIS - Abrir TikTok",
   "Instagram":"JARVIS - Abrir Instagram",
@@ -305,12 +321,16 @@ const shortcuts = {
   "Calculadora":"JARVIS - Abrir Calculadora"
 };
 
+/* NORMALIZAR TEXTO */
+
 function normalize(text) {
   return text.toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g,"")
     .trim();
 }
+
+/* ADICIONAR MENSAGENS */
 
 function addMessage(who,text) {
   const div = document.createElement("div");
@@ -326,6 +346,30 @@ function addMessage(who,text) {
   chat.scrollTop = chat.scrollHeight;
 }
 
+/* ADICIONAR FONTES COM LINKS */
+
+function addSource(number,title,url) {
+  const div = document.createElement("div");
+  div.className = "msg";
+
+  const label = document.createElement("b");
+  label.textContent = "FONTE " + number + ": ";
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = title;
+
+  div.appendChild(label);
+  div.appendChild(link);
+
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* VOZ */
+
 function speak(text) {
   addMessage("JARVIS",text);
 
@@ -339,7 +383,10 @@ function speak(text) {
   utterance.pitch = 0.85;
 
   const voices = speechSynthesis.getVoices();
+
   const voice = voices.find(v =>
+    v.lang.toLowerCase().startsWith("pt-pt")
+  ) || voices.find(v =>
     v.lang.toLowerCase().startsWith("pt")
   );
 
@@ -348,11 +395,15 @@ function speak(text) {
   status.textContent = "● A RESPONDER";
 
   utterance.onend = () => {
-    status.textContent = "● SISTEMAS ONLINE";
+    if (!searching) {
+      status.textContent = "● SISTEMAS ONLINE";
+    }
   };
 
   speechSynthesis.speak(utterance);
 }
+
+/* ABRIR APLICAÇÕES */
 
 function launchApp(app) {
   const shortcut = shortcuts[app];
@@ -376,12 +427,16 @@ function launchApp(app) {
   },4000);
 }
 
+/* HORAS */
+
 function getTime() {
   return new Date().toLocaleTimeString("pt-PT",{
     hour:"2-digit",
     minute:"2-digit"
   });
 }
+
+/* DATA */
 
 function getDate() {
   return new Date().toLocaleDateString("pt-PT",{
@@ -392,7 +447,8 @@ function getDate() {
   });
 }
 
-/* Calculadora com operações matemáticas básicas */
+/* CALCULADORA */
+
 function calculate(expression) {
   const cleaned = expression
     .replace(/,/g,".")
@@ -418,36 +474,50 @@ function calculate(expression) {
     if (cleaned[position] === "(") {
       position++;
       const value = addSub();
-      if (cleaned[position] !== ")") throw Error("Parênteses");
+
+      if (cleaned[position] !== ")") {
+        throw Error("Parênteses");
+      }
+
       position++;
       return value;
     }
 
     const start = position;
 
-    while (/[0-9.]/.test(cleaned[position] || "")) position++;
+    while (/[0-9.]/.test(cleaned[position] || "")) {
+      position++;
+    }
 
     if (start === position) throw Error("Número");
 
     const value = Number(cleaned.slice(start,position));
-    if (!Number.isFinite(value)) throw Error("Número inválido");
+
+    if (!Number.isFinite(value)) {
+      throw Error("Número inválido");
+    }
 
     return value;
   }
 
   function percent() {
     let value = number();
+
     while (cleaned[position] === "%") {
       value = value / 100;
       position++;
     }
+
     return value;
   }
 
   function multiplyDivide() {
     let value = percent();
 
-    while (cleaned[position] === "*" || cleaned[position] === "/") {
+    while (
+      cleaned[position] === "*" ||
+      cleaned[position] === "/"
+    ) {
       const operator = cleaned[position++];
       const next = percent();
 
@@ -465,10 +535,16 @@ function calculate(expression) {
   function addSub() {
     let value = multiplyDivide();
 
-    while (cleaned[position] === "+" || cleaned[position] === "-") {
+    while (
+      cleaned[position] === "+" ||
+      cleaned[position] === "-"
+    ) {
       const operator = cleaned[position++];
       const next = multiplyDivide();
-      value = operator === "+" ? value + next : value - next;
+
+      value = operator === "+"
+        ? value + next
+        : value - next;
     }
 
     return value;
@@ -477,25 +553,248 @@ function calculate(expression) {
   try {
     const result = addSub();
 
-    if (position !== cleaned.length || !Number.isFinite(result)) return null;
+    if (
+      position !== cleaned.length ||
+      !Number.isFinite(result)
+    ) {
+      return null;
+    }
 
     return Number(result.toFixed(8));
+
   } catch(error) {
     return null;
   }
 }
 
-function searchWeb(query) {
-  if (!query.trim()) return;
+/* PEDIDO HTTP COM TEMPO LIMITE */
 
-  speak("Vou pesquisar por " + query + ".");
+async function fetchJSON(url,timeout=12000) {
+  const controller = new AbortController();
 
-  window.open(
-    "https://www.google.com/search?q=" +
-    encodeURIComponent(query),
-    "_blank"
+  const timer = setTimeout(
+    () => controller.abort(),
+    timeout
   );
+
+  try {
+    const response = await fetch(url,{
+      method:"GET",
+      signal:controller.signal,
+      headers:{
+        "Accept":"application/json"
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error("Erro HTTP " + response.status);
+    }
+
+    return await response.json();
+
+  } finally {
+    clearTimeout(timer);
+  }
 }
+
+/* OBTER RESPOSTA DIRETA */
+
+async function getInstantAnswer(query) {
+  try {
+    const url = SEARCH_API +
+      "/api/infocard?q=" +
+      encodeURIComponent(query);
+
+    const data = await fetchJSON(url);
+
+    if (data && data.instantAnswer &&
+        data.instantAnswer.answer) {
+      return {
+        answer:data.instantAnswer.answer,
+        title:data.title || "Resposta direta",
+        sourceUrl:data.sourceUrl || null
+      };
+    }
+
+    return null;
+
+  } catch(error) {
+    return null;
+  }
+}
+
+/* PESQUISAR NA INTERNET */
+
+async function searchWeb(query) {
+  if (!query.trim() || searching) return;
+
+  searching = true;
+  status.textContent = "● A PESQUISAR";
+
+  speak("Estou a pesquisar " + query + ".");
+
+  try {
+
+    /* PRIMEIRO: TENTAR UMA RESPOSTA DIRETA */
+
+    const instant = await getInstantAnswer(query);
+
+    if (instant) {
+      addMessage(
+        "RESPOSTA",
+        instant.answer
+      );
+
+      if (instant.sourceUrl) {
+        addSource(
+          1,
+          instant.title,
+          instant.sourceUrl
+        );
+      }
+
+      speak(instant.answer);
+
+      return;
+    }
+
+    /* SEGUNDO: PESQUISAR RESULTADOS */
+
+    const searchURL = SEARCH_API +
+      "/api/search?q=" +
+      encodeURIComponent(query) +
+      "&page=1";
+
+    const data = await fetchJSON(searchURL);
+
+    const results = Array.isArray(data.results)
+      ? data.results.slice(0,3)
+      : [];
+
+    if (!results.length) {
+      speak("Não encontrei resultados para essa pesquisa. Experimenta fazer a pergunta de outra maneira.");
+      return;
+    }
+
+    addMessage(
+      "PESQUISA",
+      "Encontrei " + results.length +
+      " resultados. Estou a consultar a informação."
+    );
+
+    /* TERCEIRO: OBTER O TEXTO DAS PÁGINAS */
+
+    const pages = await Promise.all(
+      results.map(async result => {
+        try {
+          const contextURL = SEARCH_API +
+            "/api/context?url=" +
+            encodeURIComponent(result.url);
+
+          const context = await fetchJSON(contextURL);
+
+          return {
+            title:context.title || result.title || "Página encontrada",
+            url:result.url,
+            content:context.content ||
+              context.summary ||
+              result.description ||
+              "",
+            description:result.description || "",
+            coverage:context.coverage || "unknown"
+          };
+
+        } catch(error) {
+          return {
+            title:result.title || "Resultado",
+            url:result.url,
+            content:result.description || "",
+            description:result.description || "",
+            coverage:"search-snippet-fallback"
+          };
+        }
+      })
+    );
+
+    /* QUARTO: ORGANIZAR A INFORMAÇÃO */
+
+    const validPages = pages.filter(page =>
+      page.url &&
+      (page.content || page.description)
+    );
+
+    if (!validPages.length) {
+      speak("Encontrei páginas, mas não consegui obter informação suficiente para responder.");
+      return;
+    }
+
+    let fullAnswer = "";
+
+    validPages.forEach((page,index) => {
+      const content = (page.content || page.description)
+        .replace(/\s+/g," ")
+        .trim()
+        .slice(0,650);
+
+      fullAnswer +=
+        "Fonte " + (index + 1) + ": " +
+        page.title + ". " +
+        content + "\n\n";
+    });
+
+    /* QUINTO: MOSTRAR A RESPOSTA NO CHAT */
+
+    addMessage(
+      "RESULTADOS DA PESQUISA",
+      fullAnswer.trim()
+    );
+
+    validPages.forEach((page,index) => {
+      addSource(
+        index + 1,
+        page.title,
+        page.url
+      );
+    });
+
+    /* SEXTO: LER A RESPOSTA */
+
+    let voiceAnswer =
+      "Encontrei informação sobre " + query + ". ";
+
+    validPages.forEach((page,index) => {
+      const content = (page.content || page.description)
+        .replace(/\s+/g," ")
+        .trim()
+        .slice(0,350);
+
+      voiceAnswer +=
+        "Fonte " + (index + 1) + ". " +
+        content + ". ";
+    });
+
+    /* Limitar a leitura para não ficar excessivamente longa. */
+
+    voiceAnswer = voiceAnswer.slice(0,1500);
+
+    speak(voiceAnswer);
+
+  } catch(error) {
+
+    console.error("Erro na pesquisa:",error);
+
+    speak(
+      "Não consegui completar a pesquisa. " +
+      "Verifica a ligação à Internet e tenta novamente."
+    );
+
+  } finally {
+    searching = false;
+    status.textContent = "● SISTEMAS ONLINE";
+  }
+}
+
+/* PROCESSAMENTO DOS COMANDOS */
 
 function processCommand(raw) {
   const t = normalize(raw);
@@ -504,7 +803,8 @@ function processCommand(raw) {
 
   addMessage("TU",raw);
 
-  /* Aplicações */
+  /* ABRIR APLICAÇÕES */
+
   const wantsToOpen =
     /\b(abre|abrir|inicia|iniciar|executa|executar|abre-me|vai para|entra no|entra na|quero abrir|abre a|abre o|abre me)\b/.test(t);
 
@@ -517,7 +817,8 @@ function processCommand(raw) {
     }
   }
 
-  /* Horas */
+  /* HORAS */
+
   if (
     t.includes("que horas") ||
     t === "horas" ||
@@ -527,7 +828,8 @@ function processCommand(raw) {
     return;
   }
 
-  /* Data */
+  /* DATA */
+
   if (
     t.includes("que dia") ||
     t.includes("data de hoje") ||
@@ -537,8 +839,12 @@ function processCommand(raw) {
     return;
   }
 
-  /* Identidade */
-  if (t.includes("quem es") || t.includes("teu nome")) {
+  /* IDENTIDADE */
+
+  if (
+    t.includes("quem es") ||
+    t.includes("teu nome")
+  ) {
     speak("Sou o JARVIS, o teu assistente pessoal.");
     return;
   }
@@ -548,10 +854,17 @@ function processCommand(raw) {
     return;
   }
 
-  if (t.includes("obrigado") || t.includes("obrigada")) {
+  /* AGRADECIMENTOS */
+
+  if (
+    t.includes("obrigado") ||
+    t.includes("obrigada")
+  ) {
     speak("Sempre às ordens.");
     return;
   }
+
+  /* SAUDAÇÕES */
 
   if (
     t.includes("ola") ||
@@ -563,8 +876,12 @@ function processCommand(raw) {
     return;
   }
 
-  /* Cálculos */
-  if (t.startsWith("calcula ") || t.startsWith("quanto e ")) {
+  /* CALCULADORA */
+
+  if (
+    t.startsWith("calcula ") ||
+    t.startsWith("quanto e ")
+  ) {
     const expression = raw
       .replace(/^calcula\s+/i,"")
       .replace(/^quanto é\s+/i,"")
@@ -577,41 +894,49 @@ function processCommand(raw) {
     } else {
       speak("O resultado é " + result + ".");
     }
+
     return;
   }
 
-  /* Pesquisa */
+  /* PESQUISA EXPLÍCITA */
+
   if (
     t.startsWith("pesquisa ") ||
     t.startsWith("procura ") ||
-    t.startsWith("pesquisar ")
+    t.startsWith("pesquisar ") ||
+    t.startsWith("pesquisa por ")
   ) {
     const query = raw.replace(
-      /^(pesquisa|procura|pesquisar)\s+/i,""
+      /^(pesquisa por|pesquisa|procura|pesquisar)\s+/i,
+      ""
     );
 
     searchWeb(query);
     return;
   }
 
-  /* Ajuda */
-  if (t.includes("ajuda") || t.includes("comandos")) {
+  /* AJUDA */
+
+  if (
+    t.includes("ajuda") ||
+    t.includes("comandos")
+  ) {
     speak(
       "Podes pedir para abrir TikTok, Instagram, WhatsApp, " +
       "Spotify, Safari, Câmara, Definições ou Calculadora. " +
-      "Também posso consultar horas e datas, fazer cálculos e pesquisas."
+      "Também posso consultar horas e datas, fazer cálculos " +
+      "e pesquisar perguntas na Internet."
     );
     return;
   }
 
-  speak(
-    "Ainda não reconheço esse comando. " +
-    "Podes pedir para abrir uma aplicação, consultar as horas, " +
-    "ver a data, calcular ou pesquisar."
-  );
+  /* PERGUNTAS E OUTROS PEDIDOS */
+
+  searchWeb(raw);
 }
 
-/* Enviar mensagens */
+/* ENVIAR MENSAGENS */
+
 function send() {
   const input = $("message");
   const value = input.value.trim();
@@ -625,25 +950,35 @@ function send() {
 $("send").addEventListener("click",send);
 
 $("message").addEventListener("keydown",event => {
-  if (event.key === "Enter") send();
+  if (event.key === "Enter") {
+    send();
+  }
 });
 
-/* Microfone */
+/* MICROFONE */
+
 $("mic").addEventListener("click",() => {
+
   const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    speak("O reconhecimento de voz não está disponível neste navegador. Usa a caixa de texto.");
+    speak(
+      "O reconhecimento de voz não está disponível " +
+      "neste navegador. Usa a caixa de texto."
+    );
     return;
   }
 
   if (recognition) {
-    try { recognition.stop(); } catch(error) {}
+    try {
+      recognition.stop();
+    } catch(error) {}
   }
 
   recognition = new SpeechRecognition();
+
   recognition.lang = "pt-PT";
   recognition.interimResults = false;
   recognition.maxAlternatives = 3;
@@ -660,12 +995,19 @@ $("mic").addEventListener("click",() => {
 
   recognition.onerror = () => {
     status.textContent = "● ERRO DE MICROFONE";
-    speak("Não consegui ouvir. Verifica a permissão do microfone e tenta novamente.");
+
+    speak(
+      "Não consegui ouvir. Verifica a permissão " +
+      "do microfone e tenta novamente."
+    );
   };
 
   recognition.onend = () => {
     reactor.classList.remove("listening");
-    status.textContent = "● SISTEMAS ONLINE";
+
+    if (!searching) {
+      status.textContent = "● SISTEMAS ONLINE";
+    }
   };
 
   try {
@@ -675,24 +1017,32 @@ $("mic").addEventListener("click",() => {
   }
 });
 
-/* Botões das aplicações */
+/* BOTÕES DAS APLICAÇÕES */
+
 document.querySelectorAll("[data-app]").forEach(button => {
   button.addEventListener("click",() => {
     launchApp(button.dataset.app);
   });
 });
 
-/* Ferramentas */
+/* FERRAMENTA: HORAS */
+
 $("clock").onclick = () => {
   speak("São " + getTime() + ".");
 };
+
+/* FERRAMENTA: DATA */
 
 $("date").onclick = () => {
   speak("Hoje é " + getDate() + ".");
 };
 
+/* FERRAMENTA: CALCULADORA */
+
 $("calc").onclick = () => {
-  const value = prompt("Escreve uma conta, por exemplo 25 * 4");
+  const value = prompt(
+    "Escreve uma conta, por exemplo 25 * 4"
+  );
 
   if (value !== null) {
     const result = calculate(value);
@@ -705,15 +1055,27 @@ $("calc").onclick = () => {
   }
 };
 
+/* FERRAMENTA: PESQUISAR */
+
 $("search").onclick = () => {
   const query = prompt("O que queres pesquisar?");
-  if (query) searchWeb(query);
+
+  if (query && query.trim()) {
+    searchWeb(query.trim());
+  }
 };
+
+/* FERRAMENTA: LIMPAR CHAT */
 
 $("clear").onclick = () => {
   chat.innerHTML = "";
-  speak("Histórico limpo. Podemos começar uma nova conversa.");
+
+  speak(
+    "Histórico limpo. Podemos começar uma nova conversa."
+  );
 };
+
+/* FERRAMENTA: SILENCIAR */
 
 $("mute").onclick = () => {
   muted = !muted;
@@ -723,15 +1085,26 @@ $("mute").onclick = () => {
     : "🔊 Silenciar";
 
   if (muted) {
-    speechSynthesis.cancel();
+    if ("speechSynthesis" in window) {
+      speechSynthesis.cancel();
+    }
   } else {
     speak("Voz ativada.");
   }
 };
 
+/* INICIALIZAR VOZ */
+
 if ("speechSynthesis" in window) {
   speechSynthesis.getVoices();
 }
+
+/* SISTEMA INICIADO */
+
+console.log("JARVIS 5.0 iniciado.");
+console.log("Pesquisa Purili configurada.");
+console.log("Atalhos iOS configurados.");
+
 </script>
 </body>
 </html>
