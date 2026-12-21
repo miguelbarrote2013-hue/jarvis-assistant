@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#030914">
-<title>JARVIS 5.1 - Ultimate Assistant</title>
+<title>JARVIS 6.0 - Ultimate Assistant</title>
 
 <style>
 :root {
@@ -130,13 +130,13 @@ header { text-align:center; padding-top:15px; }
 }
 
 #chat {
-  height:260px;
+  height:280px;
   overflow-y:auto;
 }
 
 .msg {
   font-size:14px;
-  line-height:1.65;
+  line-height:1.75;
   margin-bottom:15px;
   overflow-wrap:anywhere;
   white-space:pre-wrap;
@@ -147,6 +147,16 @@ header { text-align:center; padding-top:15px; }
 .msg a {
   color:#70dfff;
   overflow-wrap:anywhere;
+  text-decoration:underline;
+}
+
+.source {
+  font-size:12px;
+  margin:8px 0 14px;
+  padding:9px;
+  background:#041426;
+  border-radius:8px;
+  border:1px solid #124363;
 }
 
 .input-row { display:flex; gap:8px; }
@@ -220,7 +230,7 @@ button:focus-visible,input:focus-visible {
 
 <header>
   <div class="logo">J.A.R.V.I.S</div>
-  <div class="version">ULTIMATE ASSISTANT · VERSION 5.1</div>
+  <div class="version">ULTIMATE ASSISTANT · VERSION 6.0</div>
   <div class="status" id="status">● SISTEMAS ONLINE</div>
 </header>
 
@@ -232,7 +242,7 @@ button:focus-visible,input:focus-visible {
 
 <div class="panel" id="chat" aria-live="polite">
   <div class="msg">
-    <b>JARVIS:</b> Versão 5.1 iniciada. Estou pronto para receber instruções.
+    <b>JARVIS:</b> Versão 6.0 iniciada. Estou pronto para receber instruções.
   </div>
 </div>
 
@@ -271,13 +281,13 @@ button:focus-visible,input:focus-visible {
   <button id="mute">🔊 Silenciar</button>
 </div>
 
-<footer>JARVIS AI · PERSONAL ASSISTANT · 5.1</footer>
+<footer>JARVIS AI · PERSONAL ASSISTANT · 6.0</footer>
 </div>
 
 <script>
 "use strict";
 
-/* ELEMENTOS PRINCIPAIS */
+/* ELEMENTOS */
 
 const $ = id => document.getElementById(id);
 
@@ -288,10 +298,7 @@ const reactor = $("reactor");
 let muted = false;
 let recognition = null;
 let searching = false;
-
-/* PESQUISA */
-
-const SEARCH_API = "https://puri.li";
+let selectedVoice = null;
 
 /* APLICAÇÕES */
 
@@ -308,7 +315,7 @@ const apps = {
   "calculadora":"Calculadora"
 };
 
-/* ATALHOS DO IPHONE */
+/* ATALHOS IPHONE */
 
 const shortcuts = {
   "TikTok":"JARVIS - Abrir TikTok",
@@ -330,7 +337,7 @@ function normalize(text) {
     .trim();
 }
 
-/* FORMATAÇÃO INTELIGENTE DAS RESPOSTAS */
+/* ORGANIZAR RESPOSTAS */
 
 function formatResponse(text) {
   if (!text) return "";
@@ -348,37 +355,29 @@ function formatResponse(text) {
       prefix + letter.toUpperCase()
   );
 
-  result = result.split("\n").map(paragraph => {
-    paragraph = paragraph.trim();
-
-    if (!paragraph) return "";
-
-    if (!/[.!?…:]$/.test(paragraph)) {
-      paragraph += ".";
-    }
-
-    return paragraph;
-  }).join("\n");
-
   const paragraphs = result.split(/\n+/);
   const organized = [];
 
   for (const paragraph of paragraphs) {
-    const sentences =
-      paragraph.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ||
-      [paragraph];
+    const p = paragraph.trim();
+    if (!p) continue;
 
-    for (let i = 0; i < sentences.length; i += 3) {
-      organized.push(
-        sentences.slice(i,i+3).join(" ").trim()
-      );
+    const sentences =
+      p.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [p];
+
+    for (let i=0; i<sentences.length; i+=3) {
+      let group = sentences.slice(i,i+3).join(" ").trim();
+
+      if (!/[.!?…:]$/.test(group)) group += ".";
+
+      organized.push(group);
     }
   }
 
-  return organized.join("\n\n").trim();
+  return organized.join("\n\n");
 }
 
-/* PREPARAR TEXTO PARA A VOZ */
+/* TEXTO PARA A VOZ */
 
 function formatForSpeech(text) {
   return String(text)
@@ -390,7 +389,7 @@ function formatForSpeech(text) {
     .trim();
 }
 
-/* ADICIONAR MENSAGENS */
+/* MENSAGENS */
 
 function addMessage(who,text) {
   const div = document.createElement("div");
@@ -409,11 +408,13 @@ function addMessage(who,text) {
   chat.scrollTop = chat.scrollHeight;
 }
 
-/* ADICIONAR FONTES COM LINKS */
+/* FONTES */
 
 function addSource(number,title,url) {
+  if (!url || !url.startsWith("https://")) return;
+
   const div = document.createElement("div");
-  div.className = "msg";
+  div.className = "source";
 
   const label = document.createElement("b");
   label.textContent = "FONTE " + number + ": ";
@@ -431,41 +432,71 @@ function addSource(number,title,url) {
   chat.scrollTop = chat.scrollHeight;
 }
 
-/* VOZ */
+/* ESCOLHER VOZ */
 
-function speak(text) {
-  const formattedText = formatResponse(text);
+function selectNaturalVoice() {
+  if (!("speechSynthesis" in window)) return;
 
-  addMessage("JARVIS",formattedText);
+  const voices = speechSynthesis.getVoices();
+
+  const portuguese = voices.filter(v =>
+    v.lang.toLowerCase() === "pt-pt"
+  );
+
+  const preferredNames = [
+    "jorge","antonio","antónio","rui",
+    "joao","joão","miguel","pedro",
+    "duarte","henrique","ricardo","nuno"
+  ];
+
+  selectedVoice =
+    portuguese.find(v =>
+      preferredNames.some(name =>
+        v.name.toLowerCase().includes(name)
+      )
+    ) ||
+    portuguese.find(v =>
+      !v.name.toLowerCase().includes("compact")
+    ) ||
+    voices.find(v =>
+      v.lang.toLowerCase().startsWith("pt")
+    ) ||
+    null;
+}
+
+/* VOZ NATURAL */
+
+function speak(text,showMessage=true) {
+  const formatted = formatResponse(text);
+
+  if (showMessage) addMessage("JARVIS",formatted);
 
   if (muted || !("speechSynthesis" in window)) return;
 
   speechSynthesis.cancel();
 
-  const speechText = formatForSpeech(formattedText);
-
+  const speechText = formatForSpeech(formatted);
   const utterance = new SpeechSynthesisUtterance(speechText);
 
   utterance.lang = "pt-PT";
-  utterance.rate = 0.94;
-  utterance.pitch = 0.85;
+  utterance.rate = 0.91;
+  utterance.pitch = 0.98;
+  utterance.volume = 1;
 
-  const voices = speechSynthesis.getVoices();
+  selectNaturalVoice();
 
-  const voice = voices.find(v =>
-    v.lang.toLowerCase() === "pt-pt"
-  ) || voices.find(v =>
-    v.lang.toLowerCase().startsWith("pt")
-  );
-
-  if (voice) utterance.voice = voice;
+  if (selectedVoice) {
+    utterance.voice = selectedVoice;
+  }
 
   status.textContent = "● A RESPONDER";
 
   utterance.onend = () => {
-    if (!searching) {
-      status.textContent = "● SISTEMAS ONLINE";
-    }
+    if (!searching) status.textContent = "● SISTEMAS ONLINE";
+  };
+
+  utterance.onerror = () => {
+    if (!searching) status.textContent = "● SISTEMAS ONLINE";
   };
 
   speechSynthesis.speak(utterance);
@@ -515,7 +546,7 @@ function getDate() {
   });
 }
 
-/* CALCULADORA */
+/* CALCULADORA SEGURA */
 
 function calculate(expression) {
   const cleaned = expression
@@ -543,9 +574,7 @@ function calculate(expression) {
       position++;
       const value = addSub();
 
-      if (cleaned[position] !== ")") {
-        throw Error("Parênteses");
-      }
+      if (cleaned[position] !== ")") throw Error();
 
       position++;
       return value;
@@ -557,13 +586,11 @@ function calculate(expression) {
       position++;
     }
 
-    if (start === position) throw Error("Número");
+    if (start === position) throw Error();
 
     const value = Number(cleaned.slice(start,position));
 
-    if (!Number.isFinite(value)) {
-      throw Error("Número inválido");
-    }
+    if (!Number.isFinite(value)) throw Error();
 
     return value;
   }
@@ -572,7 +599,7 @@ function calculate(expression) {
     let value = number();
 
     while (cleaned[position] === "%") {
-      value = value / 100;
+      value /= 100;
       position++;
     }
 
@@ -589,12 +616,11 @@ function calculate(expression) {
       const operator = cleaned[position++];
       const next = percent();
 
-      if (operator === "/") {
-        if (next === 0) throw Error("Divisão por zero");
-        value /= next;
-      } else {
-        value *= next;
-      }
+      if (operator === "/" && next === 0) throw Error();
+
+      value = operator === "*"
+        ? value * next
+        : value / next;
     }
 
     return value;
@@ -621,12 +647,8 @@ function calculate(expression) {
   try {
     const result = addSub();
 
-    if (
-      position !== cleaned.length ||
-      !Number.isFinite(result)
-    ) {
-      return null;
-    }
+    if (position !== cleaned.length ||
+        !Number.isFinite(result)) return null;
 
     return Number(result.toFixed(8));
 
@@ -635,9 +657,14 @@ function calculate(expression) {
   }
 }
 
-/* PEDIDO HTTP COM TEMPO LIMITE */
+/* PESQUISA WIKIPÉDIA */
 
-async function fetchJSON(url,timeout=12000) {
+const WIKI_API =
+  "https://pt.wikipedia.org/w/api.php";
+
+/* PEDIDO HTTP */
+
+async function fetchJSON(url,timeout=15000) {
   const controller = new AbortController();
 
   const timer = setTimeout(
@@ -665,34 +692,93 @@ async function fetchJSON(url,timeout=12000) {
   }
 }
 
-/* OBTER RESPOSTA DIRETA */
+/* FILTRO DE CONTEÚDO IMPRÓPRIO */
 
-async function getInstantAnswer(query) {
-  try {
-    const url = SEARCH_API +
-      "/api/infocard?q=" +
-      encodeURIComponent(query);
+function isSafeResult(title,extract) {
+  const text = normalize(title + " " + extract);
 
-    const data = await fetchJSON(url);
+  const blockedTerms = [
+    "pornografia",
+    "conteudo sexual explicito",
+    "sexo explicito",
+    "site adulto",
+    "prostituicao",
+    "videos xxx",
+    "conteudo adulto",
+    "material pornografico"
+  ];
 
-    if (data && data.instantAnswer &&
-        data.instantAnswer.answer) {
-      return {
-        answer:data.instantAnswer.answer,
-        title:data.title || "Resposta direta",
-        sourceUrl:data.sourceUrl || null
-      };
-    }
-
-    return null;
-
-  } catch(error) {
-    console.error("Erro na resposta direta:",error);
-    return null;
-  }
+  return !blockedTerms.some(term =>
+    text.includes(term)
+  );
 }
 
-/* PESQUISAR NA INTERNET */
+/* RELEVÂNCIA DA PESQUISA */
+
+function relevanceScore(query,title,extract) {
+  const terms = normalize(query)
+    .split(/\s+/)
+    .filter(word => word.length > 2);
+
+  const titleText = normalize(title);
+  const contentText = normalize(extract);
+
+  if (!terms.length) return 0;
+
+  let score = 0;
+
+  for (const term of terms) {
+    if (titleText.includes(term)) score += 3;
+    if (contentText.includes(term)) score += 1;
+  }
+
+  return score / terms.length;
+}
+
+/* OBTER INFORMAÇÃO */
+
+async function searchWiki(query) {
+  const searchURL = WIKI_API +
+    "?action=query" +
+    "&generator=search" +
+    "&gsrsearch=" + encodeURIComponent(query) +
+    "&gsrlimit=8" +
+    "&gsrnamespace=0" +
+    "&prop=extracts" +
+    "&exintro=1" +
+    "&explaintext=1" +
+    "&exsentences=6" +
+    "&format=json" +
+    "&origin=*";
+
+  const data = await fetchJSON(searchURL);
+
+  const pages = Object.values(
+    data.query?.pages || {}
+  );
+
+  const results = pages
+    .map(page => ({
+      title:page.title || "",
+      extract:page.extract || "",
+      pageid:page.pageid,
+      url:"https://pt.wikipedia.org/?curid=" + page.pageid,
+      score:relevanceScore(
+        query,
+        page.title || "",
+        page.extract || ""
+      )
+    }))
+    .filter(page =>
+      page.extract.length > 50 &&
+      isSafeResult(page.title,page.extract)
+    )
+    .sort((a,b) => b.score - a.score);
+
+  return results;
+}
+
+/* RESPOSTA DA PESQUISA */
 
 async function searchWeb(query) {
   if (!query.trim() || searching) return;
@@ -700,155 +786,54 @@ async function searchWeb(query) {
   searching = true;
   status.textContent = "● A PESQUISAR";
 
-  speak("Estou a pesquisar " + query + ".");
+  speak("Vou procurar informação sobre " + query + ".",false);
 
   try {
-
-    /* PRIMEIRO: TENTAR UMA RESPOSTA DIRETA */
-
-    const instant = await getInstantAnswer(query);
-
-    if (instant) {
-      addMessage(
-        "RESPOSTA",
-        instant.answer
-      );
-
-      if (instant.sourceUrl) {
-        addSource(
-          1,
-          instant.title,
-          instant.sourceUrl
-        );
-      }
-
-      speak(instant.answer);
-
-      return;
-    }
-
-    /* SEGUNDO: PESQUISAR RESULTADOS */
-
-    const searchURL = SEARCH_API +
-      "/api/search?q=" +
-      encodeURIComponent(query) +
-      "&page=1";
-
-    const data = await fetchJSON(searchURL);
-
-    const results = Array.isArray(data.results)
-      ? data.results.slice(0,3)
-      : [];
+    const results = await searchWiki(query);
 
     if (!results.length) {
-      speak("Não encontrei resultados para essa pesquisa. Experimenta fazer a pergunta de outra maneira.");
+      speak(
+        "Não encontrei informação suficientemente relevante e segura. " +
+        "Experimenta reformular a pergunta."
+      );
       return;
     }
 
-    addMessage(
-      "PESQUISA",
-      "Encontrei " + results.length +
-      " resultados. Estou a consultar a informação."
-    );
+    const best = results[0];
 
-    /* TERCEIRO: OBTER O TEXTO DAS PÁGINAS */
-
-    const pages = await Promise.all(
-      results.map(async result => {
-        try {
-          const contextURL = SEARCH_API +
-            "/api/context?url=" +
-            encodeURIComponent(result.url);
-
-          const context = await fetchJSON(contextURL);
-
-          return {
-            title:context.title || result.title || "Página encontrada",
-            url:result.url,
-            content:context.content ||
-              context.summary ||
-              result.description ||
-              "",
-            description:result.description || "",
-            coverage:context.coverage || "unknown"
-          };
-
-        } catch(error) {
-          return {
-            title:result.title || "Resultado",
-            url:result.url,
-            content:result.description || "",
-            description:result.description || "",
-            coverage:"search-snippet-fallback"
-          };
-        }
-      })
-    );
-
-    /* QUARTO: ORGANIZAR A INFORMAÇÃO */
-
-    const validPages = pages.filter(page =>
-      page.url &&
-      (page.content || page.description)
-    );
-
-    if (!validPages.length) {
-      speak("Encontrei páginas, mas não consegui obter informação suficiente para responder.");
+    if (best.score < 0.15) {
+      speak(
+        "Encontrei alguns resultados, mas não parecem responder " +
+        "diretamente à tua pergunta. Não quero dar-te informação errada."
+      );
       return;
     }
 
-    let fullAnswer = "";
+    /* RESPOSTA PRINCIPAL */
 
-    validPages.forEach((page,index) => {
-      const content = (page.content || page.description)
-        .replace(/\s+/g," ")
-        .trim()
-        .slice(0,650);
+    addMessage("RESPOSTA",best.extract);
+    addSource(1,best.title,best.url);
 
-      fullAnswer +=
-        "Fonte " + (index + 1) + ": " +
-        page.title + ". " +
-        content + "\n\n";
-    });
+    /* OUTRAS FONTES RELACIONADAS */
 
-    /* QUINTO: MOSTRAR A RESPOSTA NO CHAT */
+    const additional = results
+      .slice(1,3)
+      .filter(result => result.score >= 0.15);
 
-    addMessage(
-      "RESULTADOS DA PESQUISA",
-      fullAnswer.trim()
-    );
-
-    validPages.forEach((page,index) => {
+    additional.forEach((result,index) => {
       addSource(
-        index + 1,
-        page.title,
-        page.url
+        index + 2,
+        result.title,
+        result.url
       );
     });
 
-    /* SEXTO: LER A RESPOSTA */
+    /* LER APENAS A RESPOSTA PRINCIPAL */
 
-    let voiceAnswer =
-      "Encontrei informação sobre " + query + ". ";
-
-    validPages.forEach((page,index) => {
-      const content = (page.content || page.description)
-        .replace(/\s+/g," ")
-        .trim()
-        .slice(0,350);
-
-      voiceAnswer +=
-        "Fonte " + (index + 1) + ". " +
-        content + ". ";
-    });
-
-    voiceAnswer = voiceAnswer.slice(0,1500);
-
-    speak(voiceAnswer);
+    speak(best.extract,false);
 
   } catch(error) {
-
-    console.error("Erro na pesquisa:",error);
+    console.error("Erro de pesquisa:",error);
 
     speak(
       "Não consegui completar a pesquisa. " +
@@ -861,7 +846,7 @@ async function searchWeb(query) {
   }
 }
 
-/* PROCESSAMENTO DOS COMANDOS */
+/* COMANDOS */
 
 function processCommand(raw) {
   const t = normalize(raw);
@@ -873,7 +858,7 @@ function processCommand(raw) {
   /* ABRIR APLICAÇÕES */
 
   const wantsToOpen =
-    /\b(abre|abrir|inicia|iniciar|executa|executar|abre-me|vai para|entra no|entra na|quero abrir|abre a|abre o|abre me)\b/.test(t);
+    /\b(abre|abrir|inicia|iniciar|executa|executar|vai para|entra no|entra na|quero abrir)\b/.test(t);
 
   if (wantsToOpen) {
     for (const [key,app] of Object.entries(apps)) {
@@ -992,17 +977,17 @@ function processCommand(raw) {
       "Podes pedir para abrir TikTok, Instagram, WhatsApp, " +
       "Spotify, Safari, Câmara, Definições ou Calculadora. " +
       "Também posso consultar horas e datas, fazer cálculos " +
-      "e pesquisar perguntas na Internet."
+      "e pesquisar informação na Wikipédia."
     );
     return;
   }
 
-  /* PERGUNTAS E OUTROS PEDIDOS */
+  /* PERGUNTAS */
 
   searchWeb(raw);
 }
 
-/* ENVIAR MENSAGENS */
+/* ENVIAR */
 
 function send() {
   const input = $("message");
@@ -1017,15 +1002,12 @@ function send() {
 $("send").addEventListener("click",send);
 
 $("message").addEventListener("keydown",event => {
-  if (event.key === "Enter") {
-    send();
-  }
+  if (event.key === "Enter") send();
 });
 
 /* MICROFONE */
 
 $("mic").addEventListener("click",() => {
-
   const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
@@ -1039,9 +1021,7 @@ $("mic").addEventListener("click",() => {
   }
 
   if (recognition) {
-    try {
-      recognition.stop();
-    } catch(error) {}
+    try { recognition.stop(); } catch(error) {}
   }
 
   recognition = new SpeechRecognition();
@@ -1092,19 +1072,19 @@ document.querySelectorAll("[data-app]").forEach(button => {
   });
 });
 
-/* FERRAMENTA: HORAS */
+/* HORAS */
 
 $("clock").onclick = () => {
   speak("São " + getTime() + ".");
 };
 
-/* FERRAMENTA: DATA */
+/* DATA */
 
 $("date").onclick = () => {
   speak("Hoje é " + getDate() + ".");
 };
 
-/* FERRAMENTA: CALCULADORA */
+/* CALCULADORA */
 
 $("calc").onclick = () => {
   const value = prompt(
@@ -1122,7 +1102,7 @@ $("calc").onclick = () => {
   }
 };
 
-/* FERRAMENTA: PESQUISAR */
+/* PESQUISAR */
 
 $("search").onclick = () => {
   const query = prompt("O que queres pesquisar?");
@@ -1132,7 +1112,7 @@ $("search").onclick = () => {
   }
 };
 
-/* FERRAMENTA: LIMPAR CHAT */
+/* LIMPAR CHAT */
 
 $("clear").onclick = () => {
   chat.innerHTML = "";
@@ -1142,7 +1122,7 @@ $("clear").onclick = () => {
   );
 };
 
-/* FERRAMENTA: SILENCIAR */
+/* SILENCIAR */
 
 $("mute").onclick = () => {
   muted = !muted;
@@ -1163,15 +1143,21 @@ $("mute").onclick = () => {
 /* INICIALIZAR VOZ */
 
 if ("speechSynthesis" in window) {
-  speechSynthesis.getVoices();
+  selectNaturalVoice();
+
+  speechSynthesis.onvoiceschanged = () => {
+    selectNaturalVoice();
+  };
 }
 
-/* SISTEMA INICIADO */
+/* INICIALIZAÇÃO */
 
-console.log("JARVIS 5.1 iniciado.");
-console.log("Pesquisa Purili configurada.");
+console.log("JARVIS 6.0 iniciado.");
+console.log("Pesquisa Wikipédia configurada.");
+console.log("Filtro de conteúdo ativado.");
 console.log("Atalhos iOS configurados.");
-console.log("Formatação inteligente ativada.");
+console.log("Voz natural configurada.");
+console.log("Formatação de respostas ativada.");
 
 </script>
 </body>
